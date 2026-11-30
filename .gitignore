@@ -1,0 +1,21 @@
+# dependencies and build output
+node_modules/
+dist/
+*.log
+
+# secrets and local settings
+.env
+.env.*
+!.env.production.example
+scripts/.qa-staff.json
+scripts/.*key*.txt
+gateway/config/*.imported
+
+# local backups, database dumps, test output
+backups/
+*.sql.gz
+*.tar.gz
+
+# build output and runtime state
+target/
+demo/webhook-demo/state.json

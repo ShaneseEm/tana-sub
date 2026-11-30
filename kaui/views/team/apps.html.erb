@@ -1,0 +1,12 @@
+<%# "My apps" and "Developer tools" for a product team (controllers/team_controller.rb#portal) inside the Kaui page. %>
+<iframe id="team-frame" class="insa-frame team-frame" title="My apps" src="/team/portal<%= params[:tools].present? ? '#' + (%w[start webhook plans sale customers mcp].include?(params[:tools]) ? params[:tools] : 'tools') : '' %>"></iframe>
+<script>
+  (function () {
+    var f = document.getElementById("team-frame");
+    function fit() { try { var d = f.contentDocument; if (d && d.body) f.style.height = Math.max(620, d.documentElement.scrollHeight) + "px"; } catch (e) {} }
+    f.addEventListener("load", function () {
+      fit();
+      try { new ResizeObserver(fit).observe(f.contentDocument.body); } catch (e) { setInterval(fit, 1000); }
+    });
+  })();
+</script>

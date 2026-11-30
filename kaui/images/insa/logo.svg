@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="210" height="40" viewBox="0 0 210 40" role="img" aria-label="Birtu Bill">
+  <rect x="0" y="4" width="32" height="32" rx="8" fill="#f28c1c"/>
+  <text x="16" y="27" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="700" fill="#ffffff">B</text>
+  <text x="42" y="22" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="700" fill="#ffffff">Birtu Bill</text>
+  <text x="42" y="36" font-family="Segoe UI, Arial, sans-serif" font-size="10.5" fill="#c9d6ee">Subscription &amp; billing</text>
+</svg>

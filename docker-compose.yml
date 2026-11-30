@@ -1,0 +1,145 @@
+# Birtu Bill (INSA billing platform). Kill Bill runs UNMODIFIED. Only the gateway publishes a port for integrators;
+# Kill Bill, Kaui and the databases are bound to localhost only (the https reverse proxy reaches Kaui there).
+#
+# PASSWORDS AND SECRETS come from ".env" (copy .env.production.example). The values after ":-" below are
+# DEVELOPMENT defaults only: `node scripts/check-env.mjs` refuses a .env that still uses them, and the gateway refuses
+# to start in production with them. Database passwords are set when a database volume is first created: change
+# them before the first production start (changing .env later does not change an existing database's password).
+services:
+  killbill-db:
+    restart: unless-stopped   # comes back after a crash or a server reboot
+    image: killbill/mariadb:0.24
+    environment:
+      MYSQL_ROOT_PASSWORD: ${KB_DB_PASSWORD:-killbill}
+    volumes:
+      - kb-db:/var/lib/mysql
+    networks: [private]
+
+  killbill:
+    restart: unless-stopped   # comes back after a crash or a server reboot
+    image: killbill/killbill:0.24.22
+    depends_on: [killbill-db]
+    environment:
+      KILLBILL_CATALOG_URI: SpyCarBasic.xml
+      KILLBILL_DAO_URL: jdbc:mysql://killbill-db:3306/killbill
+      KILLBILL_DAO_USER: root
+      KILLBILL_DAO_PASSWORD: ${KB_DB_PASSWORD:-killbill}
+      # Kill Bill's own "admin" user (also the INSA root sign-in to Kaui). The image writes it into shiro.ini.
+      KB_ADMIN_PASSWORD: ${KB_ADMIN_PASSWORD:-password}
+      KILLBILL_SERVER_MULTITENANT: "true"
+      KILLBILL_BILLING_INVOICE_SANITY_SAFETY_BOUND_ENABLED: "false"
+      # DEVELOPMENT ONLY ("true"): lets the tests move Kill Bill's clock. Production .env sets KB_TEST_MODE=false;
+      # the gateway refuses to start in production while Kill Bill's test clock answers.
+      KILLBILL_SERVER_TEST_MODE: ${KB_TEST_MODE:-true}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./killbill/plugins:/var/lib/killbill/bundles/plugins/java:ro
+    networks: [private]
+
+  # Two sites from the same Kaui image (kaui/Dockerfile), like a staff site and a customer site:
+  #   kaui        INSA admin site     (INSA staff only)    :9090
+  #   kaui-teams  product teams' site (product teams only)  :9091  sign up, API keys, developer tools, own product
+  # Each has its own sign-in cookie, so signing in to one never signs you out of the other.
+  kaui:
+    restart: unless-stopped   # comes back after a crash or a server reboot
+    build: { context: ., dockerfile: kaui/Dockerfile }
+    image: insa-kaui:3.0.23
+    depends_on: [killbill]
+    environment: &kaui-env
+      KAUI_MODE: admin
+      KAUI_CONFIG_DAO_URL: jdbc:mysql://killbill-db:3306/kaui
+      KAUI_CONFIG_DAO_USER: root
+      KAUI_CONFIG_DAO_PASSWORD: ${KB_DB_PASSWORD:-killbill}
+      KAUI_KILLBILL_URL: http://killbill:8080
+      KAUI_KILLBILL_API_KEY: insa
+      KAUI_KILLBILL_API_SECRET: insa-secret
+      GATEWAY_URL: http://host.docker.internal:8000   # Birtu Bill gateway, for the INSA and team pages
+      KAUI_GATEWAY_SECRET: ${KAUI_GATEWAY_SECRET:-dev-kaui-gateway-secret}   # same value as the gateway's
+      GATEWAY_PUBLIC_URL: ${PUBLIC_URL:-http://127.0.0.1:8000}   # public gateway address (API guide links)
+      KAUI_ADMIN_URL: ${KAUI_PUBLIC_URL:-http://127.0.0.1:9090}
+      KAUI_TEAMS_URL: ${KAUI_TEAMS_PUBLIC_URL:-http://127.0.0.1:9091}
+      # Signs the sign-in cookies. Fixed, so a restart or an update does not sign everyone out. Production: set
+      # KAUI_SECRET_KEY_BASE in .env (openssl rand -hex 64); the development value below is public.
+      SECRET_KEY_BASE: ${KAUI_SECRET_KEY_BASE:-birtu-bill-development-only-session-secret-0f6b2c1e9d4a7b3c8e5f1a2d6c9b0e4f7a3d8c1b5e9f2a6d0c4b8e3f7a1d5c9b2e6f0a4d8}
+    ports:
+      - "127.0.0.1:9090:8080"
+    networks: [private]
+
+  kaui-teams:
+    restart: unless-stopped   # comes back after a crash or a server reboot
+    image: insa-kaui:3.0.23
+    depends_on: [killbill, kaui]
+    environment:
+      <<: *kaui-env
+      KAUI_MODE: teams
+    ports:
+      - "127.0.0.1:9091:8080"
+    networks: [private]
+
+  platform-db:
+    restart: unless-stopped   # comes back after a crash or a server reboot
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: ${PLATFORM_DB_PASSWORD:-platform}
+      POSTGRES_DB: platform
+    ports:
+      - "127.0.0.1:5433:5432"   # dev only: the gateway runs on the host for now
+    volumes:
+      - platform-db:/var/lib/postgresql/data
+    networks: [private]
+
+  gateway:
+    restart: unless-stopped   # comes back after a crash or a server reboot
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    depends_on: [killbill, platform-db]
+    environment:
+      KB_URL: http://killbill:8080
+      KB_ADMIN_USER: admin
+      KB_ADMIN_PASSWORD: ${KB_ADMIN_PASSWORD:-password}
+      # Products and API keys are in the platform database. These old files are only read once, to move them there.
+      PROJECTS_FILE: /app/config/projects.json
+      KEYS_FILE: /app/config/keys.json
+      DATABASE_URL: postgres://postgres:${PLATFORM_DB_PASSWORD:-platform}@platform-db:5432/platform
+      GATEWAY_INTERNAL_URL: http://gateway:8000
+      PUBLIC_URL: ${PUBLIC_URL:-http://127.0.0.1:8000}
+      # Production: fill .env from .env.production.example. The gateway refuses to start with unsafe values.
+      DATA_KEY: ${DATA_KEY:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-password}
+      KB_EVENT_SECRET: ${KB_EVENT_SECRET:-dev-event-secret}
+      SMTP_URL: ${SMTP_URL:-}   # staff alert emails only; buyers get no email from Birtu Bill
+      ALERT_EMAIL_FROM: ${ALERT_EMAIL_FROM:-}
+      ALERT_EMAIL_TO: ${ALERT_EMAIL_TO:-}
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      SANDBOX_PROVIDER_SECRET: ${SANDBOX_PROVIDER_SECRET:-}
+      CHAPA_SECRET_KEY: ${CHAPA_SECRET_KEY:-}
+      CHAPA_WEBHOOK_SECRET: ${CHAPA_WEBHOOK_SECRET:-}
+      BANK_TRANSFER_DETAILS: ${BANK_TRANSFER_DETAILS:-}
+      # The test wallet only ever serves buyers made with a TEST key (sandbox); live buyers never see it.
+      DISABLE_SANDBOX_PAYMENTS: ${DISABLE_SANDBOX_PAYMENTS:-false}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      # Kaui is the admin console: the gateway adds products to it and trusts its INSA pages via this secret.
+      KAUI_URL: http://kaui:8080
+      KAUI_TEAMS_URL: http://kaui-teams:8080   # only for the health checks (the teams' site answers)
+      HEALTH_TOKEN: ${HEALTH_TOKEN:-}           # INSA's monitor sends it to /health/ready to get the details
+      KAUI_USER: admin
+      KAUI_PASSWORD: ${KB_ADMIN_PASSWORD:-password}   # Kaui's root sign-in is Kill Bill's admin user
+      KAUI_PUBLIC_URL: ${KAUI_PUBLIC_URL:-http://127.0.0.1:9090}
+      KAUI_TEAMS_PUBLIC_URL: ${KAUI_TEAMS_PUBLIC_URL:-http://127.0.0.1:9091}
+      KAUI_GATEWAY_SECRET: ${KAUI_GATEWAY_SECRET:-dev-kaui-gateway-secret}
+    volumes:
+      - ./gateway/config:/app/config
+    ports:
+      - "8000:8000"
+    networks: [private, public]
+
+networks:
+  private:
+    internal: false   # set to true in production; Docker needs outbound for image pulls in dev
+  public: {}
+
+volumes:
+  kb-db:
+  platform-db:

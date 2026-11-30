@@ -1,0 +1,23 @@
+//= link jquery.js
+//= link popper.js
+//= link spin.js
+//= link jquery.spin.js
+//= link jquery-ui.js
+//= link mustache.js
+//= link application.js
+//= link bootstrap-datepicker.js
+//= link jquery-ui/widgets/autocomplete.js
+//= link_directory ../stylesheets .css
+//= link_directory ../javascripts .js
+//= link assets/common.js
+//= link bootstrap-datepicker/core.js
+//= link bootstrap-datepicker3.css
+//= link d3.js
+//= link jquery-ui/autocomplete.css
+//= link kaui/kaui.css
+//= link kaui/logo.svg
+//= link kanaui/kanaui.css
+// Kaui (needs to be loaded last for overrides)
+//= link kaui/kaui.js
+//= link application.css
+//= link insa/logo.svg

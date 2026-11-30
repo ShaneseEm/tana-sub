@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en" data-site="{{SITE}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="birtu-api" content="{{API_BASE}}">
+  <title>API reference · Tana docs</title>
+  <meta name="description" content="Every Tana API endpoint with its fields, answers and errors. Try each one with your test key.">
+  <link rel="stylesheet" href="/docs-static/docs.css?v={{V}}">
+</head>
+<body>
+<!-- The overview pages of the API reference. api.js shows one at a time (or one endpoint, from api-spec.js). -->
+<div id="api-intro" class="a-intro-hidden">
+
+<section id="introduction-page" data-id="introduction">
+<h1 id="introduction" data-toc="Introduction">API reference</h1>
+<p class="lead">Your server talks to Tana through this API: create customers, start subscriptions, take payments, check access
+and receive webhooks. Every endpoint has its fields, its answers and a <b>Try it</b> panel that calls it with your test key.</p>
+<table>
+  <tr><th>Item</th><th>Value</th></tr>
+  <tr><td>Base URL</td><td><code class="base">https://billing.insa.gov.et</code></td></tr>
+  <tr><td>Sign-in</td><td>Your app's API key in the <code>X-API-Key</code> header (<a href="#authentication">Authentication</a>)</td></tr>
+  <tr><td>Format</td><td>JSON in and out, <code>Content-Type: application/json</code></td></tr>
+  <tr><td>Money</td><td>ETB, VAT (15%) included, e.g. <code>1500</code> or <code>1500.50</code></td></tr>
+  <tr><td>Dates</td><td>ISO 8601 in UTC, e.g. <code>2026-11-27T07:05:15.000Z</code>; days as <code>YYYY-MM-DD</code></td></tr>
+</table>
+<h2 id="quick-start">Quick start</h2>
+<ol class="steps">
+  <li><a href="#create-customer">Create a customer</a> for your user (once).</li>
+  <li><a href="#create-subscription">Start a subscription</a>: you get the first invoice and the payment methods.</li>
+  <li><a href="#pay-invoice">Get a payment page</a> and send your user there.</li>
+  <li>Turn access on when the <code>subscription.activated</code> webhook arrives, or <a href="#get-entitlements">check access</a> at any time.</li>
+</ol>
+<p>New to Tana? The <a href="/docs">Guide</a> explains the whole flow, with webhooks and code.</p>
+</section>
+
+<section id="authentication-page" data-id="authentication">
+<h1 id="authentication">Authentication</h1>
+<p class="lead">Send your app's API key in the <code>X-API-Key</code> header of every request. Keep it on your server only, never in a web page or mobile app.</p>
+<pre>curl <span class="base">https://billing.insa.gov.et</span>/v1/me -H "X-API-Key: $TANA_KEY"</pre>
+<h2 id="keys">Keys</h2>
+<table>
+  <tr><th>Key</th><th>Works on</th><th>Where to get it</th></tr>
+  <tr><td><code>birtu_test_…</code></td><td>Your TEST copy (Sandbox): test buyers, fake money, TEST invoices</td><td><b>My apps</b>, at once when you create an app</td></tr>
+  <tr><td><code>birtu_live_…</code></td><td>Real customers and real money</td><td><b>My apps</b>, after the app is approved</td></tr>
+</table>
+<p>Lost a key, or someone else may have it? <b>My apps &gt; Get a new key</b>. The old key keeps working for the time you choose, so nothing stops while you swap it.</p>
+<h2 id="scopes">Permissions (scopes)</h2>
+<p>Each key has permissions. A call without the permission it needs answers <code>403 scope_missing</code>. Each endpoint shows the permission it needs.</p>
+<table>
+  <tr><th>Permission</th><th>Allows</th></tr>
+  <tr><td><code>plans:read</code></td><td>List plans</td></tr>
+  <tr><td><code>plans:write</code></td><td>Add plans, change features and prices, stop selling a plan</td></tr>
+  <tr><td><code>customers:write</code></td><td>Create customers</td></tr>
+  <tr><td><code>subscriptions:read</code></td><td>Read customers, subscriptions and usage</td></tr>
+  <tr><td><code>subscriptions:write</code></td><td>Start, change and cancel subscriptions; report usage; payment pages and bank receipts</td></tr>
+  <tr><td><code>entitlements:read</code></td><td>Check a customer's access</td></tr>
+  <tr><td><code>invoices:read</code></td><td>Read invoices and their PDF</td></tr>
+  <tr><td><code>events:read</code></td><td>Read webhook settings and deliveries, send test webhooks, resend webhooks</td></tr>
+  <tr><td><code>webhooks:write</code></td><td>Set the webhook URL</td></tr>
+</table>
+<h2 id="signed-requests">Signed requests</h2>
+<p>An admin can require an app to sign every request. Then also send <code>X-Timestamp</code> (Unix seconds) and
+<code>X-Signature: sha256=HMAC-SHA256(signingSecret, X-Timestamp + "." + raw body)</code>. Signatures older than 5 minutes are refused.</p>
+<h2 id="ip-allow-list">IP allow-list</h2>
+<p>A key can be limited to your servers' IP addresses. A call from another address answers <code>403 ip_not_allowed</code>.</p>
+</section>
+
+<section id="test-and-live-page" data-id="test-and-live">
+<h1 id="test-and-live">Test and live data</h1>
+<p class="lead">Every app has two copies of your product: a TEST copy for building, and the live one. The key decides which one a call uses.</p>
+<table>
+  <tr><th></th><th>Test key (<code>birtu_test_…</code>)</th><th>Live key (<code>birtu_live_…</code>)</th></tr>
+  <tr><td>Customers</td><td>Test buyers</td><td>Real buyers</td></tr>
+  <tr><td>Payments</td><td>The test wallet (<code>sandbox</code>): fake money, paid at once</td><td>telebirr, Chapa, bank transfer</td></tr>
+  <tr><td>Invoices</td><td>Numbered TEST, not legal invoices</td><td>Legal VAT invoices</td></tr>
+  <tr><td>Plans</td><td colspan="2">The same plans in both</td></tr>
+  <tr><td>Try it on this page</td><td>Yes</td><td>No: it changes real data</td></tr>
+</table>
+<p>In Tana, the <b>Live mode / Sandbox</b> switch at the top shows each copy.</p>
+</section>
+
+<section id="errors-page" data-id="errors">
+<h1 id="errors">Errors</h1>
+<p class="lead">A call that fails answers with an HTTP status and a JSON body that says why.</p>
+<pre>{"error": {"code": "not_found", "message": "Subscription not found"}}</pre>
+<table>
+  <tr><th>Status</th><th>Means</th><th>Common codes</th></tr>
+  <tr><td><code>400</code></td><td>Something in the request is wrong; the message says what</td><td><code>bad_request</code>, <code>plan_not_available</code>, <code>bad_url</code></td></tr>
+  <tr><td><code>401</code></td><td>The key is missing, wrong, expired or revoked</td><td><code>invalid_api_key</code>, <code>bad_signature</code></td></tr>
+  <tr><td><code>403</code></td><td>The key may not do this</td><td><code>scope_missing</code>, <code>ip_not_allowed</code>, <code>project_forbidden</code></td></tr>
+  <tr><td><code>404</code></td><td>Not found, or not yours</td><td><code>not_found</code></td></tr>
+  <tr><td><code>409</code></td><td>Conflicts with what exists</td><td><code>email_taken</code>, <code>already_subscribed</code>, <code>not_resendable</code>, <code>request_in_progress</code></td></tr>
+  <tr><td><code>422</code></td><td>An Idempotency-Key used again for another request</td><td><code>idempotency_key_reused</code></td></tr>
+  <tr><td><code>429</code></td><td>Too many requests this minute</td><td><code>rate_limited</code></td></tr>
+  <tr><td><code>502</code></td><td>The billing engine did not answer as expected; retry later</td><td><code>billing_error</code></td></tr>
+</table>
+</section>
+
+<section id="limits-page" data-id="limits">
+<h1 id="limits">Limits and retries</h1>
+<h2 id="rate-limit">Rate limit</h2>
+<p>120 requests a minute per key, unless an admin set another limit for your key. Above it the API answers <code>429</code>: wait and try again.</p>
+<h2 id="idempotency">Safe retries (Idempotency-Key)</h2>
+<p>Send <code>Idempotency-Key: &lt;a unique value&gt;</code> (8 to 100 letters, digits, <code>. : - _</code>) with a POST. Sent again with the same value and the same body,
+the request is done once and the first answer comes back, with the header <code>Idempotent-Replayed: true</code>. Use it when you start subscriptions, so a timeout and a retry never start two.</p>
+<pre>curl -X POST <span class="base">https://billing.insa.gov.et</span>/v1/subscriptions -H "X-API-Key: $TANA_KEY" \
+  -H "Idempotency-Key: order-4711-start" -H "Content-Type: application/json" \
+  -d '{"customerId": "6e358d2e-...", "planName": "debo-team"}'</pre>
+<p>Some calls are safe to repeat by themselves: <a href="#create-customer">Create a customer</a> (same <code>externalKey</code>) and <a href="#report-usage">Report usage</a> (same <code>id</code>).</p>
+<h2 id="webhook-retries">Webhook retries</h2>
+<p>A webhook your server does not answer with 2xx is retried for about a day, waiting longer each time. Without a webhook URL, webhooks wait and go out once you set one.
+See <a href="#list-deliveries">List webhook deliveries</a> and <a href="#resend-delivery">Resend a webhook</a>, and in Tana, <b>Jobs</b>.</p>
+</section>
+
+<section id="all-endpoints-page" data-id="all-endpoints">
+<h1 id="all-endpoints">All endpoints</h1>
+<p class="lead">Every endpoint, by group. The MCP server for AI assistants is described on its own page: <a href="/docs/mcp">AI assistants (MCP)</a>.</p>
+<div id="all-endpoints-table"></div>
+</section>
+</div>
+<noscript><p style="padding:24px">The API reference needs JavaScript. The <a href="/docs">Guide</a> works without it.</p></noscript>
+<script src="/docs-static/api-spec.js?v={{V}}"></script>
+<script src="/docs-static/docs.js?v={{V}}"></script>
+<script src="/docs-static/api.js?v={{V}}"></script>
+</body>
+</html>

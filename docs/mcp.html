@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en" data-site="{{SITE}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="birtu-api" content="{{API_BASE}}">
+  <title>Connect AI assistants · Tana docs</title>
+  <meta name="description" content="Connect Claude, VS Code, Cursor or any MCP client to Tana with your app's API key.">
+  <link rel="stylesheet" href="/docs-static/docs.css?v={{V}}">
+</head>
+<body>
+<article>
+<span class="d-eyebrow">AI assistants (MCP)</span>
+<h1>Connecting AI assistants to Tana</h1>
+<p class="lead">Choose your AI client below and copy a ready-to-use set-up. Tana's MCP server speaks Streamable HTTP; clients that only speak stdio connect through <code>mcp-remote</code>. For a read-only key, end the address with <code>/mcp/readonly</code>.</p>
+<div class="mcp-cta"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8.8-8.8M17 6l3 3M15 8l2 2"/></svg><div><b>Need a Tana MCP key?</b><span>Make one with one click in Tana (Developers &gt; AI assistants). It is not your API key: it works only with the MCP server.</span></div><a class="mcp-cta-btn" href="{{TEAMS_URL}}/team/apps?tools=mcp">Generate MCP key</a></div>
+<h2 id="connect" data-toc="Choose your AI client">Choose your AI client</h2>
+<div class="tabs pills">
+<section data-tab="Claude Desktop">
+<div class="cfg-h"><h3 class="cfg-t">Configure Claude Desktop</h3><button type="button" class="cfg-copy" data-copy><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy JSON</span></button></div><p>Open <b>Settings &gt; Developer &gt; Edit config</b> and add Tana to your Claude Desktop configuration file (<code>claude_desktop_config.json</code>):</p><p class="cfg-path"><b>macOS:</b> <code>~/Library/Application Support/Claude/claude_desktop_config.json</code></p><p class="cfg-path"><b>Windows:</b> <code>%APPDATA%\Claude\claude_desktop_config.json</code></p><pre>{
+  "mcpServers": {
+    "tana": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "<span class="base">https://billing.insa.gov.et</span>/mcp", "--header", "Authorization:Bearer ${TANA_MCP_KEY}"],
+      "env": { "TANA_MCP_KEY": "tana_mcp_..." }
+    }
+  }
+}</pre><p class="muted">Needs Node.js (for <code>mcp-remote</code>). Restart Claude Desktop: the Tana tools appear under the tools button in the chat box.</p>
+</section>
+<section data-tab="Claude Code CLI">
+<div class="cfg-h"><h3 class="cfg-t">Configure Claude Code CLI</h3><button type="button" class="cfg-copy" data-copy><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy command</span></button></div><p>Run this in a terminal:</p><pre>claude mcp add --transport http tana <span class="base">https://billing.insa.gov.et</span>/mcp \
+  --header "Authorization: Bearer $TANA_MCP_KEY"</pre><p class="muted">Then type <code>/mcp</code> in Claude Code: <b>tana</b> shows as connected.</p>
+</section>
+<section data-tab="VS Code">
+<div class="cfg-h"><h3 class="cfg-t">Configure VS Code</h3><button type="button" class="cfg-copy" data-copy><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy JSON</span></button></div><p>Create this file in your project. VS Code asks for the MCP key the first time and keeps it in its secret storage (<code>.vscode/mcp.json</code>):</p><pre>{
+  "inputs": [{ "type": "promptString", "id": "tana-mcp-key", "description": "Tana MCP key", "password": true }],
+  "servers": {
+    "tana": {
+      "type": "http",
+      "url": "<span class="base">https://billing.insa.gov.et</span>/mcp",
+      "headers": { "Authorization": "Bearer ${input:tana-mcp-key}" }
+    }
+  }
+}</pre><p class="muted">Use the tools in Copilot Chat, <b>Agent</b> mode.</p>
+</section>
+<section data-tab="Cursor">
+<div class="cfg-h"><h3 class="cfg-t">Configure Cursor</h3><button type="button" class="cfg-copy" data-copy><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy JSON</span></button></div><p>Add Tana to Cursor's MCP file; the MCP key is read from the <code>TANA_MCP_KEY</code> environment variable (<code>mcp.json</code>):</p><p class="cfg-path"><b>macOS / Linux:</b> <code>~/.cursor/mcp.json</code></p><p class="cfg-path"><b>Windows:</b> <code>%USERPROFILE%\.cursor\mcp.json</code></p><pre>{
+  "mcpServers": {
+    "tana": {
+      "url": "<span class="base">https://billing.insa.gov.et</span>/mcp",
+      "headers": { "Authorization": "Bearer ${env:TANA_MCP_KEY}" }
+    }
+  }
+}</pre><p class="muted">Restart Cursor, then turn <b>tana</b> on in Settings &gt; MCP.</p>
+</section>
+<section data-tab="Codex">
+<div class="cfg-h"><h3 class="cfg-t">Configure Codex</h3><button type="button" class="cfg-copy" data-copy><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy TOML</span></button></div><p>Add Tana to the Codex configuration file (<code>config.toml</code>):</p><p class="cfg-path"><b>macOS / Linux:</b> <code>~/.codex/config.toml</code></p><p class="cfg-path"><b>Windows:</b> <code>%USERPROFILE%\.codex\config.toml</code></p><pre>[mcp_servers.tana]
+command = "npx"
+args = ["-y", "mcp-remote", "<span class="base">https://billing.insa.gov.et</span>/mcp", "--header", "Authorization:Bearer ${TANA_MCP_KEY}"]
+env = { TANA_MCP_KEY = "tana_mcp_..." }</pre><p class="muted">Needs Node.js (for <code>mcp-remote</code>). Start Codex again: <code>/mcp</code> lists <b>tana</b>.</p>
+</section>
+<section data-tab="Custom SDK / code">
+<div class="cfg-h"><h3 class="cfg-t">Configure your own code</h3><button type="button" class="cfg-copy" data-copy><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy code</span></button></div><p>Any MCP client with the Streamable HTTP transport works. With the official TypeScript SDK:</p><pre>import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+
+const client = new Client({ name: "my-agent", version: "1.0.0" });
+await client.connect(new StreamableHTTPClientTransport(new URL("<span class="base">https://billing.insa.gov.et</span>/mcp"), {
+  requestInit: { headers: { Authorization: "Bearer " + process.env.TANA_MCP_KEY } },
+}));
+const { tools } = await client.listTools();
+const plans = await client.callTool({ name: "list_plans", arguments: {} });</pre><p>Or check your MCP key with curl:</p><pre>curl -X POST <span class="base">https://billing.insa.gov.et</span>/mcp \
+  -H "Authorization: Bearer <i>YOUR_MCP_KEY</i>" -H "Content-Type: application/json" \
+  -d '{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}'</pre>
+</section>
+</div>
+
+<hr>
+
+
+<h2 id="overview">Overview</h2>
+<p>Connect an AI assistant such as Claude, VS Code Copilot or Cursor to your product's billing. The assistant can then
+answer questions and do tasks for you, such as <i>"Which customers have no access right now?"</i> or <i>"Add a per-user plan at 150 ETB"</i>.
+It works through the same API your server uses, with an <b>MCP key</b>: a key made just for assistants.</p>
+<p>MCP (Model Context Protocol) is the open standard AI assistants use to call outside tools. Tana's MCP server offers
+<b>24 tools</b>. Each one is a single <a href="/docs/api#reference">API call</a>, so it follows the same rules as your server's calls.</p>
+<table>
+  <tr><th>Address</th><th>Use it for</th><th>Tools</th></tr>
+  <tr><td><code><span class="base">https://billing.insa.gov.et</span>/mcp</code></td><td>Reading and changing your billing: everything your key may do</td><td>24</td></tr>
+  <tr><td><code><span class="base">https://billing.insa.gov.et</span>/mcp/readonly</code></td><td>Only reading. Nothing can be changed, even with a full key</td><td>9</td></tr>
+</table>
+<h3 id="before">Before you start</h3>
+<ul class="steps">
+  <li><b>Make an MCP key.</b> In Tana, <b>Developers &gt; AI assistants &gt; Generate MCP key</b>. It looks like <code>tana_mcp_…</code> and is shown once.
+    It is <b>not your API key</b>: an MCP key works only with the MCP server, and an API key (<code>birtu_live_…</code>, <code>birtu_test_…</code>) does not work there.</li>
+  <li><b>Choose test data and read only to start.</b> Test data is your Sandbox: test buyers, fake money, TEST invoices. Read only means the assistant can look but never change anything.</li>
+  <li><b>Keep the key out of chats and shared files.</b> The AI assistants page fills it into the set-up for you; revoke it there when you stop using it.</li>
+</ul>
+
+<h2 id="try">Try it</h2>
+<p>Once connected, ask in plain words. The assistant picks the tools by itself:</p>
+<table>
+  <tr><th>You ask</th><th>The assistant uses</th></tr>
+  <tr><td>"Show our plans and their prices."</td><td><code>list_plans</code></td></tr>
+  <tr><td>"Does customer user-4711 have access, and to which features?"</td><td><code>list_customers</code>, <code>get_customer_access</code></td></tr>
+  <tr><td>"Why are our webhooks failing?"</td><td><code>get_account</code>, <code>list_webhook_deliveries</code></td></tr>
+  <tr><td>"Create a test customer and start the monthly plan for them."</td><td><code>create_customer</code>, <code>create_subscription</code></td></tr>
+  <tr><td>"Add a per-user plan at 150 ETB a month, at least 50 users."</td><td><code>create_plan</code></td></tr>
+  <tr><td>"Resend the failed webhooks."</td><td><code>list_webhook_deliveries</code>, <code>resend_webhook</code></td></tr>
+</table>
+<div class="callout tip"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+<p>Your assistant sees only the tools your key's permissions allow. If one is missing, see <a href="#help">Troubleshooting</a>.</p></div>
+
+<h2 id="tools">Tools</h2>
+<p><span class="req">required</span> inputs must be given; the rest are optional. Under each tool: the <b>permission</b> (key scope) it needs, and the API call it makes.
+Tools marked <span class="req">asks first</span> cannot be undone, so your assistant asks you before using them.</p>
+<!-- tools:start -->
+<h3 id="tools-read" data-toc="Read">Read</h3>
+<table>
+  <tr><th>Tool</th><th>What it does</th><th>Inputs</th></tr>
+  <tr><td><code>get_account</code><div class="perm">any key</div></td><td>The app this key belongs to: product, live or test data, scopes, rate limit, calls and errors in the last 24 hours, webhook delivery counts and the latest failed webhooks.<div class="call">GET /v1/me</div></td><td><span class="muted">none</span></td></tr>
+  <tr><td><code>list_plans</code><div class="perm">plans:read</div></td><td>Every plan the product sells: id, type (flat, per_user, addon, usage), price in ETB (VAT included), billing period, minimum users, unit price and features.<div class="call">GET /v1/plans</div></td><td><span class="muted">none</span></td></tr>
+  <tr><td><code>list_customers</code><div class="perm">subscriptions:read</div></td><td>Customers this app created, newest first, with the last thing that happened to each (last webhook type and time).<div class="call">GET /v1/customers</div></td><td><span class="muted">none</span></td></tr>
+  <tr><td><code>get_customer_access</code><div class="perm">entitlements:read</div></td><td>What a customer may use right now: access (full, limited or none), billing stage, the features of the paid plan and add-ons, and their subscriptions.<div class="call">GET /v1/customers/{customerId}/entitlements</div></td><td><code>customerId</code> <span class="req">required</span></td></tr>
+  <tr><td><code>get_subscription</code><div class="perm">subscriptions:read</div></td><td>One subscription: plan, state, quantity, add-ons and next billing date.<div class="call">GET /v1/subscriptions/{subscriptionId}</div></td><td><code>subscriptionId</code> <span class="req">required</span></td></tr>
+  <tr><td><code>get_invoice</code><div class="perm">invoices:read</div></td><td>One invoice: number, lines, VAT, totals, amount still due and the buyer's TIN.<div class="call">GET /v1/invoices/{invoiceId}</div></td><td><code>invoiceId</code> <span class="req">required</span></td></tr>
+  <tr><td><code>get_usage</code><div class="perm">subscriptions:read</div></td><td>Pay-per-use: the use recorded on a usage subscription and its cost (this month unless from/to are given).<div class="call">GET /v1/usage/{subscriptionId}</div></td><td><code>subscriptionId</code> <span class="req">required</span><br><code>from</code><br><code>to</code></td></tr>
+  <tr><td><code>get_webhook</code><div class="perm">events:read</div></td><td>Where this app's webhooks are sent. The signing secret is not shown here: it is in Kaui &gt; Developer tools.<div class="call">GET /v1/webhook</div></td><td><span class="muted">none</span></td></tr>
+  <tr><td><code>list_webhook_deliveries</code><div class="perm">events:read</div></td><td>The latest webhooks sent to this app, newest first: type, status (delivered, pending, failed), attempts, last HTTP status and error, and the data sent.<div class="call">GET /v1/deliveries</div></td><td><code>limit</code></td></tr>
+</table>
+<h3 id="tools-sell" data-toc="Sell">Sell</h3>
+<table>
+  <tr><th>Tool</th><th>What it does</th><th>Inputs</th></tr>
+  <tr><td><code>create_customer</code><div class="perm">customers:write</div></td><td>Creates a customer, once per user of your product. Safe to repeat: the same externalKey returns the same customer. An email already used by another customer is refused (email_taken).<div class="call">POST /v1/customers</div></td><td><code>externalKey</code> <span class="req">required</span><br><code>name</code> <span class="req">required</span><br><code>email</code> <span class="req">required</span><br><code>tin</code><br><code>phone</code><br><code>locale</code></td></tr>
+  <tr><td><code>create_subscription</code><div class="perm">subscriptions:write</div></td><td>Starts a subscription for a customer and returns the first invoice and the payment methods (payWith). Access is turned on only when the subscription.activated webhook arrives (after payment). Pass idempotencyKey so a repeated call does not start a second subscription.<div class="call">POST /v1/subscriptions</div></td><td><code>customerId</code> <span class="req">required</span><br><code>planName</code> <span class="req">required</span><br><code>quantity</code><br><code>addons</code><br><code>idempotencyKey</code></td></tr>
+  <tr><td><code>create_payment_link</code><div class="perm">subscriptions:write</div></td><td>Asks the payment provider for the page where the buyer pays an invoice (telebirr, chapa, ...; the methods are in payWith). Returns redirectUrl to send the buyer to, or status paid.<div class="call">POST /v1/invoices/{invoiceId}/pay</div></td><td><code>invoiceId</code> <span class="req">required</span><br><code>channel</code> <span class="req">required</span><br><code>returnUrl</code> <span class="req">required</span></td></tr>
+  <tr><td><code>change_plan</code><div class="perm">subscriptions:write</div></td><td>Moves a subscription to another plan, now or at the end of the period.<div class="call">POST /v1/subscriptions/{subscriptionId}/change-plan</div></td><td><code>subscriptionId</code> <span class="req">required</span><br><code>planName</code> <span class="req">required</span><br><code>at</code></td></tr>
+  <tr><td><code>change_quantity</code><div class="perm">subscriptions:write</div></td><td>Changes the number of users of a per_user subscription, now. More users: an invoice for the rest of the period. Fewer: a credit on the next bill. Never below the plan's minimum.<div class="call">POST /v1/subscriptions/{subscriptionId}/quantity</div></td><td><code>subscriptionId</code> <span class="req">required</span><br><code>quantity</code> <span class="req">required</span></td></tr>
+  <tr><td><code>add_addon</code><div class="perm">subscriptions:write</div></td><td>Adds an add-on to a subscription. Returns an invoice for the rest of the current period.<div class="call">POST /v1/subscriptions/{subscriptionId}/addons</div></td><td><code>subscriptionId</code> <span class="req">required</span><br><code>plan</code> <span class="req">required</span><br><code>quantity</code></td></tr>
+  <tr class="key"><td><code>cancel_subscription</code> <span class="req">asks first</span><div class="perm">subscriptions:write</div></td><td>Cancels a subscription (or removes an add-on: pass the add-on's id), now or at the end of the period. Cannot be undone.<div class="call">POST /v1/subscriptions/{subscriptionId}/cancel</div></td><td><code>subscriptionId</code> <span class="req">required</span><br><code>at</code><br><code>reason</code></td></tr>
+  <tr><td><code>report_usage</code><div class="perm">subscriptions:write</div></td><td>Records use on a pay-per-use subscription. id is your own unique id for the record: sent again, it is counted once. Billed at the end of the month.<div class="call">POST /v1/usage</div></td><td><code>subscriptionId</code> <span class="req">required</span><br><code>amount</code> <span class="req">required</span><br><code>id</code> <span class="req">required</span><br><code>date</code></td></tr>
+</table>
+<h3 id="tools-plans" data-toc="Plans">Plans</h3>
+<table>
+  <tr><th>Tool</th><th>What it does</th><th>Inputs</th></tr>
+  <tr><td><code>create_plan</code><div class="perm">plans:write</div></td><td>Adds a plan. type: flat (one price), per_user (price per user, minQuantity), addon (price per item), usage (unit and unitPrice, optional fixed price). Prices in ETB, VAT included.<div class="call">POST /v1/plans</div></td><td><code>plan</code> <span class="req">required</span><br><code>product</code> <span class="req">required</span><br><code>type</code><br><code>billingPeriod</code><br><code>price</code><br><code>minQuantity</code><br><code>unit</code><br><code>unitPrice</code><br><code>trialDays</code><br><code>description</code><br><code>features</code></td></tr>
+  <tr><td><code>update_plan_features</code><div class="perm">plans:write</div></td><td>Replaces the feature list of a plan (what it unlocks). Does not change the price.<div class="call">PUT /v1/plans/{plan}/features</div></td><td><code>plan</code> <span class="req">required</span><br><code>features</code> <span class="req">required</span></td></tr>
+  <tr><td><code>request_price_change</code><div class="perm">plans:write</div></td><td>Changes a plan's price for new buyers (existing subscribers keep theirs). Sends the plan.price_changed webhook.<div class="call">POST /v1/plans/{plan}/price</div></td><td><code>plan</code> <span class="req">required</span><br><code>price</code> <span class="req">required</span><br><code>reason</code></td></tr>
+  <tr class="key"><td><code>retire_plan</code> <span class="req">asks first</span><div class="perm">plans:write</div></td><td>Stops selling a plan; existing subscribers keep it. retired: false sells it again.<div class="call">POST /v1/plans/{plan}/retire</div></td><td><code>plan</code> <span class="req">required</span><br><code>retired</code></td></tr>
+</table>
+<h3 id="tools-webhooks" data-toc="Webhooks">Webhooks</h3>
+<table>
+  <tr><th>Tool</th><th>What it does</th><th>Inputs</th></tr>
+  <tr><td><code>set_webhook_url</code><div class="perm">webhooks:write</div></td><td>Sets the URL Tana sends this app's webhooks to (https, reachable from Tana). Waiting webhooks go out at once. The signing secret is shown in Kaui &gt; Developer tools, not here.<div class="call">PUT /v1/webhook</div></td><td><code>url</code> <span class="req">required</span></td></tr>
+  <tr><td><code>send_test_webhook</code><div class="perm">events:read</div></td><td>Sends a webhook.test event to the app's webhook URL and reports how the server answered.<div class="call">POST /v1/webhooks/test</div></td><td><span class="muted">none</span></td></tr>
+  <tr><td><code>resend_webhook</code><div class="perm">events:read</div></td><td>Sends a failed or waiting webhook again now (same event id, so the server can ignore a duplicate).<div class="call">POST /v1/deliveries/{deliveryId}/resend</div></td><td><code>deliveryId</code> <span class="req">required</span></td></tr>
+</table>
+<!-- tools:end -->
+
+<h2 id="safety">Safety</h2>
+<ul>
+  <li><b>Same rules as the API.</b> Every tool call is a normal API call for your app. It has the same permissions, IP allow-list and limit
+    (120 calls a minute), stays in the same live or test data, and appears in <b>API logs</b>.</li>
+  <li><b>Secrets stay hidden.</b> Your webhook signing secret is never shown to the assistant. Find it in <b>Developer tools</b>.</li>
+  <li><b>Its own key.</b> An MCP key works only with the MCP server, never with the API. Revoke it in <b>AI assistants</b> and only that assistant stops; your server keeps working.</li>
+  <li><b>Risky changes need you.</b> <code>cancel_subscription</code> and <code>retire_plan</code> are marked as destructive, so assistants ask you first.</li>
+  <li><b>No change at all?</b> Use <code>/mcp/readonly</code>, or a key with read permissions only.</li>
+  <li><b>No double subscriptions.</b> Give <code>create_subscription</code> an <code>idempotencyKey</code>. If the assistant repeats the call, the first subscription is returned, not a second one.
+    <code>create_customer</code> (same <code>externalKey</code>) and <code>report_usage</code> (same <code>id</code>) are safe to repeat too.</li>
+  <li><b>Signed requests.</b> A key that an admin set to sign every request cannot be used from an assistant. Use another key for it.</li>
+</ul>
+
+<h2 id="help">Troubleshooting</h2>
+<table>
+  <tr><th>You see</th><th>Why</th><th>What to do</th></tr>
+  <tr><td><code>401</code> "Send your Tana MCP key"</td><td>The MCP key is missing, wrong or revoked</td><td>Check the <code>Authorization</code> header in your assistant's settings, or make a new key in <b>AI assistants</b></td></tr>
+  <tr><td><code>401</code> "This is an API key"</td><td>You used your server's API key</td><td>The MCP server needs an MCP key: make one in <b>AI assistants</b></td></tr>
+  <tr><td><code>403</code></td><td>The key may not be used from this computer (IP allow-list), or the request came from a web page</td><td>Ask an admin to add your IP, or use the assistant on its own (not from a browser page)</td></tr>
+  <tr><td><code>429</code></td><td>More than the limit of calls this minute</td><td>Wait one minute</td></tr>
+  <tr><td>A tool is missing</td><td>Your key lacks its permission, or you use <code>/mcp/readonly</code></td><td>Use <code>/mcp</code>, or a key with that permission</td></tr>
+  <tr><td>A tool answers <code>HTTP 4xx</code></td><td>The API refused the call</td><td>Read the message; see <a href="/docs/api#rules">Errors and limits</a></td></tr>
+</table>
+
+<h2 id="protocol">Protocol details</h2>
+<table>
+  <tr><th>Item</th><th>Value</th></tr>
+  <tr><td>Transport</td><td>Streamable HTTP: <code>POST</code> JSON-RPC 2.0 to the address; answers are JSON (no event stream, no session). <code>GET</code> answers <code>405</code>.</td></tr>
+  <tr><td>Protocol versions</td><td><code>2025-06-18</code>, <code>2025-03-26</code>, <code>2024-11-05</code></td></tr>
+  <tr><td>Methods</td><td><code>initialize</code>, <code>ping</code>, <code>tools/list</code>, <code>tools/call</code>; batches are accepted</td></tr>
+  <tr><td>Sign-in</td><td>An MCP key (<code>tana_mcp_…</code>) as <code>Authorization: Bearer &lt;key&gt;</code> (or <code>X-API-Key</code>) on every request. API keys are refused</td></tr>
+  <tr><td>Tool results</td><td>Text (<code>HTTP &lt;status&gt; &lt;call&gt;</code> and the JSON answer) plus <code>structuredContent</code>; <code>isError: true</code> when the API answered 4xx or 5xx</td></tr>
+  <tr><td>Annotations</td><td>Each tool has <code>readOnlyHint</code>, <code>destructiveHint</code> and <code>idempotentHint</code></td></tr>
+  <tr><td>Product</td><td>The key's product. A key for several products picks one with the <code>X-Project</code> header</td></tr>
+</table>
+</article>
+<script src="/docs-static/docs.js?v={{V}}"></script>
+</body>
+</html>

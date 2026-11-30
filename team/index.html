@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <link rel="stylesheet" href="/team-static/portal/fonts/fonts.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My product</title>
+  <link rel="stylesheet" href="/team-static/team.css">
+</head>
+<body>
+<!-- "My product" pages for a product team, shown inside Kaui (kaui/views/team/show.html.erb). Read only. -->
+<p id="error" class="error" role="alert"></p>
+
+<section id="page-overview" hidden>
+  <h1>Overview <small><span class="pname"></span></small></h1>
+  <div id="start" class="card start" hidden></div>
+  <div id="kpis" class="kpis"></div>
+  <div class="card"><h2>Revenue by month (incl. VAT)</h2><div id="rev-chart" class="bars"></div></div>
+</section>
+
+<section id="page-subscribers" hidden>
+  <h1>Subscribers <small>People who bought a plan</small></h1>
+  <div class="filter"><input id="sub-search" type="search" placeholder="Search name, email or your user id" aria-label="Search subscribers"></div>
+  <div class="card table-wrap"><table><thead><tr><th>Name</th><th>Your user id</th><th>Plan</th><th>Status</th><th class="num">Owes</th><th></th></tr></thead><tbody id="subs-body"></tbody></table></div>
+</section>
+
+<section id="page-invoices" hidden>
+  <h1>Invoices <small>VAT invoices issued to your buyers</small></h1>
+  <div class="card table-wrap"><table><thead><tr><th>Number</th><th>Type</th><th>Date</th><th>Buyer</th><th class="num">Total</th><th></th></tr></thead><tbody id="inv-body"></tbody></table></div>
+</section>
+
+<section id="page-payments" hidden>
+  <h1>Payments <small>Money received</small></h1>
+  <div class="card table-wrap"><table><thead><tr><th>Date</th><th>Buyer</th><th class="num">Amount</th><th>Channel</th><th>Status</th></tr></thead><tbody id="pay-body"></tbody></table></div>
+</section>
+
+<section id="page-plans" hidden>
+  <h1>Plans &amp; pricing <small>What you sell</small></h1>
+  <div id="plans-cards" class="price-grid"></div>
+</section>
+
+<section id="page-tasks" hidden>
+  <h1>Tasks <small>What needs your attention</small></h1>
+  <div id="tasks-other" class="other-data"></div>
+  <h2 class="sub">Needs attention</h2>
+  <div id="attention" class="ops-list"></div>
+  <h2 class="sub">To-do list</h2>
+  <form id="task-form" class="row-form"><input name="text" maxlength="500" placeholder="Add a task, e.g. Email the 3 late buyers" aria-label="New task"> <button type="submit">Add</button></form>
+  <div class="card table-wrap"><table><thead><tr><th>Added</th><th>Task</th><th>By</th><th></th></tr></thead><tbody id="todo-body"></tbody></table></div>
+</section>
+
+
+<section id="page-jobs" hidden>
+  <h1>Jobs <small>Webhooks and payment checks for your apps</small></h1>
+  <div id="jobs-other" class="other-data"></div>
+  <div id="jobs-stats" class="kpis"></div>
+  <div id="jobs-sandbox"></div>
+  <div class="card"><h2>Webhook queue <small class="muted">Not delivered yet</small></h2>
+    <div id="jobs-retry-all" class="row-form"></div>
+    <div class="table-wrap"><table><thead><tr><th>Event</th><th>Customer</th><th>App</th><th>Status</th><th>Tries</th><th>Next automatic try</th><th>Last result</th><th></th></tr></thead><tbody id="jobs-webhooks"></tbody></table></div></div>
+  <div class="card"><h2>Payment checks <small class="muted">Waiting for the provider</small></h2>
+    <div class="table-wrap"><table><thead><tr><th>Started</th><th>Channel</th><th>Provider ref</th><th class="num">Amount</th><th>Last error</th></tr></thead><tbody id="jobs-payments"></tbody></table></div></div>
+</section>
+
+<section id="page-reports" hidden>
+  <h1>Reports <small>For the whole product, CSV or PDF</small></h1>
+  <div id="reports-other" class="other-data"></div>
+  <form id="report-form" class="row-form">
+    <label>Report <select name="kind" id="report-kind"></select></label>
+    <label>From <input type="date" name="from" id="report-from"></label>
+    <label>To <input type="date" name="to" id="report-to"></label>
+    <button type="submit">Show</button>
+    <a id="report-csv" href="#">Download CSV</a> <a id="report-pdf" href="#" target="_blank" rel="noopener">PDF</a>
+  </form>
+  <div class="card table-wrap"><table><thead id="report-head"></thead><tbody id="report-body"></tbody></table></div>
+</section>
+
+<section id="page-apilogs" hidden>
+  <h1>API logs <small>Every call your apps made</small></h1>
+  <div id="api-other" class="other-data"></div>
+  <div id="api-stats" class="kpis"></div>
+  <form id="api-form" class="row-form">
+    <label>App <select id="api-app"><option value="">All my apps</option></select></label>
+    <label><input type="checkbox" id="api-errors"> Errors only</label>
+    <button type="submit">Refresh</button>
+  </form>
+  <div class="card table-wrap"><table><thead><tr><th>When</th><th>App</th><th>Call</th><th>Status</th><th class="num">Time</th><th>Error</th></tr></thead><tbody id="api-body"></tbody></table></div>
+</section>
+
+<script src="/team-static/team.js"></script>
+
+<script>
+  // Page titles end with an orange full stop, as in the design ("Plans & pricing."): after the title's own words.
+  (function () {
+    function dot(h) { if (h.querySelector(".t-dot")) return; for (const n of h.childNodes) { if (n.nodeType === 3 && n.textContent.trim()) { const tail = n.textContent.match(/\s*$/)[0]; n.textContent = n.textContent.replace(/\s+$/, "");
+          const s = document.createElement("span"); s.className = "t-dot"; s.textContent = "."; n.after(s); if (tail) s.after(document.createTextNode(" ")); return; } } }
+    function all() { document.querySelectorAll("body > section > h1, main > section > h1, main > h1, main.page > section > h2:first-child").forEach(dot); }
+    all(); new MutationObserver(all).observe(document.body, { childList: true, subtree: true });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<%# Sign-in, Google style: one card on a quiet page. Left: brand, "Sign in", who it is for. Right: floating-label
+    fields, "Show password", then "Create account" (teams) and "Next" at the bottom right. Two sites from one image
+    (config/initializers/insa_mode.rb): INSA staff (username, orange) and product teams (email, green). %>
+<% teams = InsaMode.teams? %>
+<% auth_msg = (flash[:alert] || flash[:error]).to_s.sub(/\ARequest error:\s*/i, '') %><% auth_msg = '' if auth_msg =~ /need to sign in|signed out/i %>
+<% auth_note = flash[:notice].to_s %><% auth_note = 'Your session ended. Please sign in again.' if auth_note.blank? && params[:expired].present? %>
+<% docs_url = '/docs' %>
+<% unless teams %>
+<%# INSA admin: a split card. Left, an orange panel with big circles and a welcome; right, the sign-in form with icon
+    fields, SHOW in the password, a "Forgot password?" note, Sign in, "or", the product teams' site. %>
+<div class="a-auth">
+  <main class="a-card" aria-labelledby="a-title">
+    <section class="a-panel" aria-hidden="true">
+      <span class="a-circle a-c1"></span><span class="a-circle a-c2"></span><span class="a-circle a-c3"></span>
+      <div class="a-panel-text">
+        <span class="a-logo"><img class="bb-logo" src="/insa-static/assets/tana-logo.png" alt="" aria-hidden="true"></span>
+        <h2 class="a-welcome">WELCOME</h2>
+        <p class="a-headline">ADMIN WORKSPACE</p>
+        <p class="a-copy">Approve product teams, follow payments and VAT invoices, and keep every part of Tana healthy, for every product.</p>
+      </div>
+    </section>
+    <section class="a-form-side">
+      <span class="a-circle a-c4" aria-hidden="true"></span>
+      <h1 id="a-title">Sign in</h1>
+      <p class="a-sub">For staff. Use your staff username and password.</p>
+      <% if auth_msg.present? %><p class="a-msg bad" role="alert"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span><%= auth_msg %></span></p><% end %>
+      <% if auth_note.present? && auth_msg.blank? %><p class="a-msg ok" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><span><%= auth_note %></span></p><% end %>
+      <%= form_for resource, :as => resource_name, :url => session_path(resource_name), :html => { :class => 'a-form', :id => 'a-signin' } do |f| %>
+        <label class="a-field">
+          <svg class="a-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.4 4-6.5 8-6.5s7 2.1 8 6.5"/></svg>
+          <%= f.text_field :kb_username, :placeholder => 'Username', :required => true, :autofocus => params[:username].blank?, :value => params[:username].presence || resource.kb_username,
+                :autocomplete => 'username', :spellcheck => false, :'aria-label' => 'Username' %>
+        </label>
+        <label class="a-field">
+          <svg class="a-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
+          <%= f.password_field :password, :id => 'a-pass', :placeholder => 'Password', :required => true, :autofocus => params[:username].present?, :autocomplete => 'current-password', :'aria-label' => 'Password' %>
+          <button type="button" class="a-show" id="a-show" aria-controls="a-pass">SHOW</button>
+        </label>
+        <div class="a-row">
+          <span class="a-secure"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Staff only, every action is logged</span>
+          <button type="button" class="a-forgot" id="a-forgot" aria-expanded="false" aria-controls="a-forgot-note">Forgot password?</button>
+        </div>
+        <p class="a-forgot-note" id="a-forgot-note" hidden>Ask another administrator to reset your password. For security, staff passwords are never sent by email.</p>
+        <button type="submit" class="a-primary">Sign in</button>
+        <div class="a-or"><span>or</span></div>
+        <%= link_to "Go to the product teams' site", "#{InsaMode.teams_url}/users/sign_in", :class => 'a-secondary' %>
+      <% end %>
+      <p class="a-bottom">No staff account? Ask an administrator. &middot; <%= link_to 'Help', docs_url %></p>
+    </section>
+  </main>
+</div>
+<script>
+  (function () {
+    var show = document.getElementById("a-show"), pass = document.getElementById("a-pass");
+    if (show && pass) show.addEventListener("click", function () { var hidden = pass.type === "password"; pass.type = hidden ? "text" : "password"; show.textContent = hidden ? "HIDE" : "SHOW"; pass.focus(); });
+    var fb = document.getElementById("a-forgot"), note = document.getElementById("a-forgot-note");
+    if (fb && note) fb.addEventListener("click", function () { note.hidden = !note.hidden; fb.setAttribute("aria-expanded", String(!note.hidden)); });
+    var form = document.getElementById("a-signin");
+    if (form) form.addEventListener("submit", function () { var b = form.querySelector(".a-primary"); if (b) { b.disabled = true; b.classList.add("busy"); b.innerHTML = '<span class="spin" aria-hidden="true"></span>Signing in'; } });
+  })();
+</script>
+<% else %>
+<%# PRODUCT TEAMS: a bordered card on a pale page with soft blobs. Left, the form (brand, "Sign in", underline fields with
+    labels above, an eye in the password, a compact button); right, the dashboard illustration (_team_art). %>
+<div class="t-auth">
+  <a class="t-back" href="/" aria-label="Back to the home page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Back to home</span></a>
+  <span class="t-blob t-b1" aria-hidden="true"></span><span class="t-blob t-b2" aria-hidden="true"></span>
+  <main class="t-card" aria-labelledby="t-title">
+    <section class="t-form-side">
+      <a class="t-brand" href="/" title="Tana home"><span class="t-mark" aria-hidden="true"><img class="bb-logo" src="/insa-static/assets/tana-logo.png" alt="" aria-hidden="true"></span>TANA</a>
+      <div class="t-form-wrap">
+        <h1 id="t-title">Sign in</h1>
+        <p class="t-sub">Welcome back. Sign in to your product team's billing workspace.</p>
+        <% if auth_msg.present? %><p class="t-error" role="alert"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><%= auth_msg %></p><% end %>
+        <% if auth_note.present? && auth_msg.blank? %><p class="t-note" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg><%= auth_note %></p><% end %>
+        <%= form_for resource, :as => resource_name, :url => session_path(resource_name), :html => { :class => 't-form', :id => 't-signin' } do |f| %>
+          <div class="t-field">
+            <label for="t-user">Email</label>
+            <%= f.text_field :kb_username, :id => 't-user', :placeholder => 'you@your-team.insa.gov.et', :required => true, :autofocus => params[:username].blank?,
+                  :value => params[:username].presence || resource.kb_username, :autocomplete => 'username', :spellcheck => false %>
+          </div>
+          <div class="t-field">
+            <label for="t-pass">Password</label>
+            <div class="t-pass">
+              <%= f.password_field :password, :id => 't-pass', :placeholder => 'Please enter your password', :required => true, :autofocus => params[:username].present?, :autocomplete => 'current-password' %>
+              <button type="button" class="t-eye" id="t-eye" aria-label="Show password" aria-pressed="false">
+                <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+              </button>
+            </div>
+          </div>
+          <p class="t-forgot">Forgot your password? Ask an administrator to reset it.</p>
+          <button type="submit" class="t-primary">Sign in</button>
+        <% end %>
+        <p class="t-alt">New product team? <%= link_to 'Create an account', '/signup' %></p>
+      </div>
+      <p class="t-foot"><%= link_to 'Help', docs_url %> &middot; <%= link_to 'Staff sign-in', "#{InsaMode.admin_url}/users/sign_in" %> &middot; <span>Tana</span></p>
+    </section>
+    <section class="t-art-side" aria-hidden="true"><%= render 'kaui/sessions/team_art' %></section>
+  </main>
+</div>
+<script>
+  (function () {
+    var eye = document.getElementById("t-eye"), pass = document.getElementById("t-pass");
+    if (eye && pass) eye.addEventListener("click", function () { var show = pass.type === "password"; pass.type = show ? "text" : "password";
+      eye.setAttribute("aria-pressed", String(show)); eye.setAttribute("aria-label", show ? "Hide password" : "Show password"); eye.classList.toggle("shown", show); pass.focus(); });
+    var form = document.getElementById("t-signin");
+    if (form) form.addEventListener("submit", function () { var b = form.querySelector(".t-primary"); if (b) { b.disabled = true; b.classList.add("busy"); b.innerHTML = '<span class="spin" aria-hidden="true"></span>Signing in'; } });
+  })();
+</script>
+<% end %>

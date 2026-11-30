@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script>if (window.top !== window.self) document.documentElement.classList.add("embedded");</script>
+  <link rel="stylesheet" href="/team-static/portal/fonts/fonts.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tana Admin</title>
+  <link rel="icon" href="/portal/assets/logo.png">
+  <link rel="stylesheet" href="/portal/app.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="who"><span id="who"></span></div>
+      <nav id="tabs" aria-label="Sections"></nav>
+    </header>
+
+    <main class="page">
+      <p id="page-error" class="error" role="alert"></p>
+      <p id="page-note" class="note-ok" role="status"></p>
+
+      <section id="tab-overview">
+        <h2>Overview <small id="ov-project"></small></h2>
+        <div class="stats" id="stats"></div>
+        <div class="two-col">
+          <div><h3>Revenue by month</h3><div class="card table-wrap"><table><thead><tr><th>Month</th><th class="num">Net of VAT</th><th class="num">Invoiced incl. VAT</th></tr></thead><tbody id="revenue-body"></tbody></table></div></div>
+          <div><h3>Late payers by stage</h3><div class="card table-wrap"><table><thead><tr><th>Stage</th><th class="num">Customers</th></tr></thead><tbody id="stage-body"></tbody></table></div></div>
+        </div>
+        <h3>Needs attention</h3>
+        <div id="alerts" class="stack alerts"></div>
+      </section>
+
+      <section id="tab-products" hidden>
+        <h2>Products</h2>
+        <p class="toolbar"><span class="muted">One entry per product. Each product (Debo, Erga, ...) has its own plans, customers, invoices and apps. To work on another product, switch the tenant in Kaui (top right).</span></p>
+        <div class="card table-wrap">
+          <table>
+            <thead><tr><th>Product</th><th>Id</th><th>Invoice code</th><th>Seller TIN</th><th>VAT</th><th>Prices</th><th></th></tr></thead>
+            <tbody id="products-body"></tbody>
+          </table>
+        </div>
+        <h3>Settings of this product</h3>
+        <form id="settings-form" class="card grid-form">
+          <label class="wide">Bank details shown to customers who pay by transfer <textarea name="bankDetails" rows="2" maxlength="500" placeholder="Commercial Bank of Ethiopia, account 1000..."></textarea></label>
+          <label>Seller address <input name="sellerAddress" maxlength="200"></label>
+          <fieldset class="wide rules"><legend>Customer rules (this product and its TEST copy)</legend>
+            <label class="check"><input name="allowDuplicateEmails" type="checkbox"> Allow several customers with the same email
+              <small class="muted">Off (recommended): one customer per email in each app; a second sign-up with that email is refused.</small></label>
+            <label class="check"><input name="allowSameSubscription" type="checkbox"> Allow a customer to buy the same plan again while it is active
+              <small class="muted">Off (recommended): one active subscription per plan per customer, also when two requests arrive at the same time.</small></label>
+          </fieldset>
+          <button class="primary" type="submit">Save settings</button>
+        </form>
+        <h3>Add a product</h3>
+        <form id="product-form" class="card grid-form">
+          <label>Product name <input name="name" required minlength="2" maxlength="80" placeholder="e.g. Erga"></label>
+          <label>Id <input name="id" required pattern="[a-z][a-z0-9-]{2,30}" placeholder="e.g. erga" title="3 to 31 lowercase letters, digits or dashes"></label>
+          <label>Invoice code <input name="invoiceCode" required pattern="[A-Za-z0-9]{2,10}" placeholder="e.g. ERGA" title="2 to 10 letters or digits, appears in invoice numbers"></label>
+          <label>Seller TIN <input name="sellerTin" required pattern="[0-9]{6,15}" placeholder="0000000000"></label>
+          <label>VAT % <input name="vat" type="number" min="0" max="50" step="0.01" value="15" required></label>
+          <label class="check"><input name="pricesIncludeVat" type="checkbox" checked> Plan prices include VAT</label>
+          <button class="primary" type="submit">Create product</button>
+        </form>
+        <p class="muted small">The product gets its own billing space (Kill Bill tenant) and its own keys, made for you. This cannot be undone.</p>
+      </section>
+
+      <section id="tab-customers" hidden>
+        <h2>Customers</h2>
+        <div class="card table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Plan</th><th>Subscription</th><th>Billing stage</th><th class="num">Balance owed</th><th></th></tr></thead>
+            <tbody id="customers-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tab-plans" hidden>
+        <h2>Plans <small id="plans-product"></small></h2>
+        <div class="plans" id="plans"></div>
+        <h3>Add a plan</h3>
+        <form id="plan-form" class="card grid-form">
+          <label>Type <select name="type" id="plan-type">
+            <option value="flat">Fixed price</option><option value="per_user">Per user (price x users)</option>
+            <option value="addon">Add-on (extra on top of a plan)</option><option value="usage">Pay per use</option></select></label>
+          <label>Tier name <input name="product" required maxlength="40" pattern="[A-Za-z][A-Za-z0-9 -]{0,39}" placeholder="e.g. Pro"></label>
+          <label>Plan id <input name="planId" required pattern="[a-z0-9][a-z0-9-]{1,62}" placeholder="e.g. pro-monthly" title="lowercase letters, digits or dashes"></label>
+          <label>Billed <select name="billingPeriod"><option value="MONTHLY">Monthly</option><option value="QUARTERLY">Quarterly</option><option value="ANNUAL">Yearly</option></select></label>
+          <label><span id="plan-price-label">Price (ETB)</span> <input name="price" type="number" min="0" step="0.01" required></label>
+          <label data-type="per_user">Minimum users <input name="minQuantity" type="number" min="1" step="1" value="1"></label>
+          <label data-type="usage">What is counted <input name="unit" pattern="[a-z][a-z0-9_-]{0,29}" placeholder="e.g. gb"></label>
+          <label data-type="usage">Price per unit (ETB) <input name="unitPrice" type="number" min="0.01" step="0.01"></label>
+          <label>Free trial (days) <input name="trialDays" type="number" min="0" max="365" step="1" value="0" required></label>
+          <button class="primary" type="submit">Add plan</button>
+        </form>
+        <p class="muted small">A price change applies at once to new buyers only; existing subscribers keep the price they bought. A plan cannot be deleted, only retired.</p>
+      </section>
+
+      <section id="tab-grace" hidden>
+        <h2>Grace period <small id="grace-meta"></small></h2>
+        <p class="toolbar"><span class="muted">What happens when a customer does not pay. Days count from the date of the oldest unpaid invoice. Saving uploads the policy to the billing engine for this product.</span></p>
+        <form id="grace-form" class="card grace-form">
+          <table>
+            <thead><tr><th>Stage</th><th>What the customer gets</th><th>On</th><th>Starts on day</th><th>Tell the integrator</th></tr></thead>
+            <tbody id="grace-body"></tbody>
+          </table>
+          <button class="primary" type="submit">Save grace policy</button>
+        </form>
+      </section>
+
+      <section id="tab-invoices" hidden>
+        <h2>Invoices <small id="inv-integrity"></small></h2>
+        <p class="toolbar"><button id="inv-sync" class="primary">Refresh from billing</button>
+          <span class="muted">Proforma while unpaid, tax invoice once paid. Issued documents are never edited. A refund is made at once and recorded in the audit log.</span></p>
+        <div class="card table-wrap">
+          <table>
+            <thead><tr><th>Number</th><th>Type</th><th>Buyer</th><th>Date</th><th class="num">Net</th><th class="num">VAT</th><th class="num">Total</th><th></th></tr></thead>
+            <tbody id="invoices-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tab-payments" hidden>
+        <h2>Payments</h2>
+        <h3>Payment channels</h3>
+        <div id="channels" class="channels"></div>
+        <h3>Bank transfers to review</h3>
+        <p class="muted small">A finance person checks the proof against the bank statement and clicks Confirm payment. The invoice is then paid.</p>
+        <div class="card table-wrap"><table><thead><tr><th>Submitted</th><th>Payer</th><th>Bank reference</th><th>Invoice</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead><tbody id="transfers-body"></tbody></table></div>
+        <h3>Checkouts (pay links)</h3>
+        <div class="card table-wrap"><table><thead><tr><th>Created</th><th>Channel</th><th>Provider reference</th><th class="num">Amount</th><th>Status</th><th>Note</th></tr></thead><tbody id="checkouts-body"></tbody></table></div>
+        <h3>Reconciliation</h3>
+        <form id="recon-form" class="card row-form">
+          <label>Channel <select name="channel" id="recon-channel"></select></label>
+          <label class="grow">Statement (CSV with a reference column and an amount column) <input name="file" type="file" accept=".csv,text/csv" required></label>
+          <button class="primary" type="submit">Reconcile</button>
+        </form>
+        <div class="card table-wrap"><table><thead><tr><th>When</th><th>Source</th><th>By</th><th class="num">Matched</th><th class="num">Amount differs</th><th class="num">Missing in statement</th><th class="num">Unknown in statement</th><th></th></tr></thead><tbody id="recon-body"></tbody></table></div>
+        <h3>Payments recorded in the billing engine</h3>
+        <div class="card table-wrap"><table><thead><tr><th>#</th><th>Date</th><th>Type</th><th>Method</th><th>Status</th><th class="num">Amount</th></tr></thead><tbody id="payments-body"></tbody></table></div>
+      </section>
+
+
+      <section id="tab-integrators" hidden>
+        <h2>Integrators</h2>
+        <p class="toolbar"><span class="muted">An integrator is the product's own system that sells through Tana. Every event about its customers is pushed to its webhook URL, signed, and retried until it answers 2xx. The product team can register the URL itself with its API key (PUT /v1/webhook).</span></p>
+        <form id="integrator-form" class="card row-form">
+          <label>New integrator name <input name="name" required pattern="[\w .-]{2,60}" placeholder="e.g. scanner-backend"></label>
+          <button class="primary" type="submit">Add integrator</button>
+        </form>
+        <div id="integrators" class="stack"></div>
+      </section>
+
+      <section id="tab-deliveries" hidden>
+        <h2>Deliveries <small id="del-summary"></small></h2>
+        <p class="toolbar"><button id="del-refresh" class="primary">Refresh</button></p>
+        <div class="card table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Event</th><th>Integrator</th><th>Status</th><th>Attempts</th><th>Last result</th><th>Created</th><th></th></tr></thead>
+            <tbody id="deliveries-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tab-keys" hidden>
+        <h2>App requests</h2>
+        <p class="toolbar"><span class="muted">A product team creates an app in Kaui (My apps). You approve it here; the team then sees its key once.</span></p>
+        <h3>Waiting for you</h3>
+        <div id="requests" class="stack"></div>
+        <h3>Approved apps <small id="keys-product"></small></h3>
+        <div class="card table-wrap">
+          <table>
+            <thead><tr><th>App</th><th>Key</th><th>Webhook</th><th>Use (7 days)</th><th>Status</th><th></th></tr></thead>
+            <tbody id="keys-body"></tbody>
+          </table>
+        </div>
+        <details class="history"><summary>Earlier decisions</summary>
+          <div class="card table-wrap"><table><thead><tr><th>Team</th><th>App</th><th>Product</th><th>Decision</th><th>By</th><th>When</th></tr></thead><tbody id="decided-body"></tbody></table></div>
+        </details>
+      </section>
+
+      <section id="tab-tasks" hidden>
+        <h2>Tasks <small>What needs attention in this product</small></h2>
+        <h3>Needs attention</h3>
+        <div id="ops-attention" class="ops-list"></div>
+        <h3>To-do list</h3>
+        <form id="task-form" class="toolbar"><input name="text" maxlength="500" placeholder="Add a task, e.g. Call Debo about the failed webhook" aria-label="New task" class="grow"> <button class="primary" type="submit">Add</button></form>
+        <div class="card table-wrap"><table><thead><tr><th>Added</th><th>Task</th><th>By</th><th></th></tr></thead><tbody id="todo-body"></tbody></table></div>
+      </section>
+
+
+      <section id="tab-jobs" hidden>
+        <h2>Jobs <small>Webhooks, scheduled jobs and payment checks</small></h2>
+        <p class="toolbar"><button id="jobs-refresh" class="primary" type="button">Refresh</button></p>
+        <div id="jobs-stats" class="stats"></div>
+        <h3>Webhook queue <small class="muted">events not delivered yet (delivered ones: Deliveries)</small></h3>
+        <p id="jobs-retry-all" class="toolbar"></p>
+        <div class="card table-wrap"><table><thead><tr><th>Event</th><th>Customer</th><th>App</th><th>Status</th><th>Tries</th><th>Next automatic try</th><th>Last result</th><th></th></tr></thead><tbody id="jobs-webhooks"></tbody></table></div>
+        <h3>Scheduled jobs</h3>
+        <div class="card table-wrap"><table><thead><tr><th>Job</th><th>Customer</th><th>Runs at</th><th>Status</th><th></th></tr></thead><tbody id="jobs-scheduled"></tbody></table></div>
+        <h3>Payment checks <small class="muted">payments Tana keeps asking the provider about</small></h3>
+        <div class="card table-wrap"><table><thead><tr><th>Started</th><th>Channel</th><th>Provider ref</th><th>Amount</th><th>Last error</th></tr></thead><tbody id="jobs-payments"></tbody></table></div>
+      </section>
+
+      <section id="tab-health" hidden>
+        <h2>Health <small>is every part of Tana working? (checked every minute; alerts after two failures in a row)</small></h2>
+        <p class="toolbar"><button id="health-refresh" class="primary" type="button">Check now</button> <span id="health-at" class="muted small"></span></p>
+        <div id="health-stats" class="stats"></div>
+        <div id="health-alerts"></div>
+        <div class="card table-wrap"><table><thead><tr><th>Part</th><th>Status</th><th>Detail</th><th>Answer time</th></tr></thead><tbody id="health-body"></tbody></table></div>
+        <p id="health-notes" class="muted small"></p>
+      </section>
+
+      <section id="tab-apilogs" hidden>
+        <h2>API logs <small>every call the product's apps made, newest first</small></h2>
+        <div id="api-stats" class="stats"></div>
+        <p class="toolbar"><label>App <select id="api-app"><option value="">All apps</option></select></label>
+          <label class="inline"><input type="checkbox" id="api-errors"> Errors only</label>
+          <button id="api-refresh" class="primary" type="button">Refresh</button></p>
+        <div class="card table-wrap"><table><thead><tr><th>When</th><th>App</th><th>Call</th><th>Status</th><th>Time</th><th>Error</th></tr></thead><tbody id="api-body"></tbody></table></div>
+      </section>
+
+      <section id="tab-reports" hidden>
+        <h2>Reports</h2>
+        <form id="report-form" class="card row-form">
+          <label>Report <select name="kind" id="report-kind"></select></label>
+          <label>From <input name="from" type="date" required></label>
+          <label>To <input name="to" type="date" required></label>
+          <button class="primary" type="submit">Show</button>
+          <button type="button" id="report-csv" class="link">Download CSV</button>
+          <button type="button" id="report-pdf" class="link">Open PDF</button>
+        </form>
+        <div class="card table-wrap"><table><thead id="report-head"></thead><tbody id="report-body"></tbody></table></div>
+      </section>
+
+      <section id="tab-audit" hidden>
+        <h2>Audit log <small id="audit-verify"></small></h2>
+        <form id="audit-form" class="card row-form">
+          <label>User <input name="actor"></label>
+          <label>Object <input name="object" placeholder="e.g. customer: or INV-"></label>
+          <label>Action <input name="action" placeholder="e.g. approval"></label>
+          <label>From <input name="from" type="date"></label>
+          <label>To <input name="to" type="date"></label>
+          <label class="check"><input name="all" type="checkbox"> All products</label>
+          <button class="primary" type="submit">Search</button>
+          <button type="button" id="audit-check" class="link">Verify the chain</button>
+        </form>
+        <div class="card table-wrap"><table><thead><tr><th>When</th><th>User</th><th>Action</th><th>Object</th><th>Detail</th></tr></thead><tbody id="audit-body"></tbody></table></div>
+      </section>
+
+      <section id="tab-staff" hidden>
+        <h2>Staff</h2>
+        <p class="toolbar"><span class="muted">People sign in to Kaui; this list gives each Kaui username its role here. Roles: super admin (everything), finance (invoices, payments, refunds, prices, reports), support (customers, grace extensions), auditor (read only, audit log).</span></p>
+        <div class="card table-wrap"><table><thead><tr><th>User</th><th>Name</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody id="staff-body"></tbody></table></div>
+        <h3>Add a staff member</h3>
+        <form id="staff-form" class="card grid-form">
+          <label>Username <input name="username" required pattern="[a-z][a-z0-9._-]{2,31}"></label>
+          <label>Full name <input name="displayName" required minlength="2" maxlength="80"></label>
+          <label>Role <select name="role"><option value="finance">Finance</option><option value="support">Support</option><option value="auditor">Auditor</option><option value="super_admin">Super admin</option></select></label>
+          <p class="wide muted small">Use the same username as the person's Kaui login. They sign in to Kaui; this list only gives them their role.</p>
+          <button class="primary" type="submit">Add</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="customer-dialog" class="dialog">
+    <div class="dialog-head"><h2 id="cd-title">Customer</h2><button id="cd-close" class="link" aria-label="Close">Close</button></div>
+    <div id="cd-body"></div>
+  </dialog>
+
+  <script src="/portal/app.js"></script>
+
+<script>
+  // Page titles end with an orange full stop, as in the design ("Plans & pricing."): after the title's own words.
+  (function () {
+    function dot(h) { if (h.querySelector(".t-dot")) return; for (const n of h.childNodes) { if (n.nodeType === 3 && n.textContent.trim()) { const tail = n.textContent.match(/\s*$/)[0]; n.textContent = n.textContent.replace(/\s+$/, "");
+          const s = document.createElement("span"); s.className = "t-dot"; s.textContent = "."; n.after(s); if (tail) s.after(document.createTextNode(" ")); return; } } }
+    function all() { document.querySelectorAll("body > section > h1, main > section > h1, main > h1, main.page > section > h2:first-child").forEach(dot); }
+    all(); new MutationObserver(all).observe(document.body, { childList: true, subtree: true });
+  })();
+</script>
+</body>
+</html>

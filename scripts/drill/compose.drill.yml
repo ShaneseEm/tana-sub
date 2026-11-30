@@ -1,0 +1,10 @@
+# Restore DRILL: a practice copy of the stack (own containers and volumes, no ports), used with
+#   COMPOSE_PROJECT_NAME=birtu-drill COMPOSE_PATH_SEPARATOR=: COMPOSE_FILE=docker-compose.yml:scripts/drill/compose.drill.yml
+# so scripts/restore.sh can be practised without touching the real databases. See scripts/restore-drill.sh.
+services:
+  killbill-db: { ports: !reset [] }
+  killbill: { ports: !reset [] }
+  kaui: { ports: !reset [] }
+  kaui-teams: { ports: !reset [] }
+  platform-db: { ports: !reset [] }
+  gateway: { ports: !reset [] }

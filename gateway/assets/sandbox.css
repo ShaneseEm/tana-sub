@@ -1,0 +1,15 @@
+/* The built-in sandbox payment provider's hosted page (development only). Deliberately looks unlike the shop. */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #12352a; color: #fff; min-height: 100vh; display: grid; place-items: center; padding: 16px; }
+.sbx { width: 100%; max-width: 420px; background: #1d4d3d; border-radius: 16px; padding: 24px; display: grid; gap: 10px; }
+.badge { justify-self: start; background: #f2c94c; color: #222; font-weight: 800; font-size: 12px; padding: 4px 10px; border-radius: 999px; }
+h1 { margin: 4px 0; }
+.muted { color: #b7d3c8; font-size: 14px; margin: 0; }
+.desc { margin: 0; }
+.amount { font-size: 34px; font-weight: 800; margin: 6px 0; }
+form { display: grid; gap: 10px; }
+button { font: inherit; font-weight: 700; padding: 14px; border-radius: 10px; border: 0; cursor: pointer; }
+.pay { background: #2fbf71; color: #062; font-size: 18px; color: #fff; }
+.alt { background: #2b6a55; color: #fff; }
+.decline { background: #8b2c2c; color: #fff; }
+a { color: #fff; }

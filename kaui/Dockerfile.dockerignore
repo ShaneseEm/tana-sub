@@ -1,0 +1,6 @@
+# Used only for kaui/Dockerfile (BuildKit reads <Dockerfile>.dockerignore). It needs kaui/, portal/, team/ and docs/.
+*
+!kaui/
+!portal/
+!team/
+!docs/

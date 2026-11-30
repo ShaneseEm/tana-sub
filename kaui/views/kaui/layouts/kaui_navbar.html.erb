@@ -1,0 +1,201 @@
+<%# TANA WORKSPACE LAYOUT (design: birtu-billing-beacon.lovable.app): a left SIDEBAR (sections Workspace / Billing /
+    Developers / Platform, the user at the bottom) and a TOP BAR (breadcrumbs, Live mode / Sandbox, search, the user).
+    Two dashboards from one template: product teams sign in with their email (a username with "@") and get their
+    product's menu; INSA staff (plain username) get the INSA menu and Kaui's own tools. Signed out: a slim brand bar. %>
+<% product_team = user_signed_in? && current_user.kb_username.to_s.include?('@') %>
+<% team_look = user_signed_in? ? product_team : InsaMode.teams? %>
+<%# Sandbox: a product's TEST copy is the Kaui tenant "<name> TEST (<id>)" (gateway index.ts ensureTestTwin). %>
+<% test_data = user_signed_in? && tenant_selected? && session[:kb_tenant_name].to_s.match?(/ TEST \([^)]*\)\z/) %>
+<% product_name = session[:kb_tenant_name].to_s.sub(/\s*\([^)]*\)\z/, '').sub(/\s+TEST\z/, '').presence %>
+<% here_page = params[:page].to_s %>
+<% at = lambda { |path, page = nil|
+     return request.path == path && (page.nil? || here_page == page) if path != '/team/apps'
+     request.path == '/team/apps' && (page == 'mcp' ? params[:tools] == 'mcp' : page == 'tools' ? params[:tools].present? && params[:tools] != 'mcp' : params[:tools].blank?)
+   } %>
+<% nav = if product_team
+     [['Workspace', [['Overview', '/team?page=overview', at.call('/team', 'overview'), 'grid'], ['My apps', '/team/apps', at.call('/team/apps'), 'box'],
+                     ['Plans & pricing', '/team?page=plans', at.call('/team', 'plans'), 'layers']]],
+      ['Billing', [['Subscribers', '/team?page=subscribers', at.call('/team', 'subscribers'), 'users'], ['Invoices', '/team?page=invoices', at.call('/team', 'invoices'), 'file'],
+                   ['Payments', '/team?page=payments', at.call('/team', 'payments'), 'wallet']]],
+      ['Developers', [['Developer tools', '/team/apps?tools=1', at.call('/team/apps', 'tools'), 'code'], ['AI assistants', '/team/apps?tools=mcp', at.call('/team/apps', 'mcp'), 'bot'],
+                      ['Jobs', '/team?page=jobs', at.call('/team', 'jobs'), 'jobs'], ['Tasks', '/team?page=tasks', at.call('/team', 'tasks'), 'check'],
+                      ['API logs', '/team?page=apilogs', at.call('/team', 'apilogs'), 'terminal']]],
+      ['Platform', [['Reports', '/team?page=reports', at.call('/team', 'reports'), 'chart']]]]
+   else
+     [['Workspace', [['Overview', '/insa?page=overview', at.call('/insa', 'overview'), 'grid'], ['Products', '/insa?page=products', at.call('/insa', 'products'), 'box'],
+                     ['Plans & pricing', '/insa?page=plans', at.call('/insa', 'plans'), 'layers'], ['App requests', '/insa?page=keys', at.call('/insa', 'keys'), 'apps']]],
+      ['Billing', [['Customers', '/insa?page=customers', at.call('/insa', 'customers'), 'users'], ['Invoices', '/insa?page=invoices', at.call('/insa', 'invoices'), 'file'],
+                   ['Payments', '/insa?page=payments', at.call('/insa', 'payments'), 'wallet'], ['Grace period', '/insa?page=grace', at.call('/insa', 'grace'), 'clock']]],
+      ['Developers', [['Webhooks', '/insa?page=integrators', at.call('/insa', 'integrators'), 'webhook'], ['Deliveries', '/insa?page=deliveries', at.call('/insa', 'deliveries'), 'send'],
+                      ['Jobs', '/insa?page=jobs', at.call('/insa', 'jobs'), 'jobs'], ['Tasks', '/insa?page=tasks', at.call('/insa', 'tasks'), 'check'],
+                      ['API logs', '/insa?page=apilogs', at.call('/insa', 'apilogs'), 'terminal']]],
+      ['Platform', [['Reports', '/insa?page=reports', at.call('/insa', 'reports'), 'chart'], ['System health', '/insa?page=health', at.call('/insa', 'health'), 'pulse'],
+                    ['Audit log', '/insa?page=audit', at.call('/insa', 'audit'), 'shield'], ['Staff', '/insa?page=staff', at.call('/insa', 'staff'), 'user']]]]
+   end %>
+<% current = nav.flat_map { |_, items| items }.find { |i| i[2] } %>
+<% icons = {
+  'grid' => '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  'box' => '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+  'layers' => '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
+  'apps' => '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 3v7M14 6.5h7"/>',
+  'users' => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.8 3.1 2.6 3.5 5.2"/>',
+  'file' => '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  'wallet' => '<rect x="3" y="6" width="18" height="14" rx="2.5"/><path d="M3 10h18M16 15h2"/><path d="M6 6V5a2 2 0 0 1 2-2h8"/>',
+  'clock' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  'webhook' => '<path d="M18 16.5a4 4 0 1 1-3.5 5.5M6 16.5a4 4 0 1 0 3.5 5.5"/><path d="M9.5 22 12 16 9 10.5a4 4 0 1 1 6.9-4M14.5 22H18"/>',
+  'send' => '<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>',
+  'jobs' => '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',
+  'check' => '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>',
+  'terminal' => '<path d="m8 9-4 3 4 3M16 9l4 3-4 3M13.5 6l-3 12"/>',
+  'chart' => '<path d="M3 21h18"/><path d="M6 17v-5M11 17V8M16 17v-8M21 17V4"/>',
+  'pulse' => '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+  'shield' => '<path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+  'user' => '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.4 4-6.5 8-6.5s7 2.1 8 6.5"/>',
+  'key' => '<circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8.8-8.8M17 6l3 3M15 8l2 2"/>',
+  'code' => '<path d="m8 8-5 4 5 4M16 8l5 4-5 4"/>',
+  'bot' => '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/>',
+  'help' => '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.7-.8 1.2v.9M12 17h.01"/>',
+  'search' => '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  'out' => '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h10"/>',
+  'switch' => '<path d="M7 10h13l-4-4M17 14H4l4 4"/>',
+  'ext' => '<path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>'
+} %>
+<% svg = lambda { |k| ('<svg class="bb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[k].to_s + '</svg>').html_safe } %>
+<% docs_url = '/docs' %>
+<% switch_url = "/team/switch-data?page=#{TeamController::PAGES.include?(here_page) ? here_page : 'overview'}" %>
+
+<script>["pageswap","pagereveal"].forEach(function(t){window.addEventListener(t,function(e){var v=e.viewTransition;if(v){[v.ready,v.finished,v.updateCallbackDone].forEach(function(p){if(p)p.catch(function(){});});}});});</script>
+<script>document.documentElement.classList.add("<%= team_look ? 'bb-team' : 'bb-admin' %>");</script>
+<% if user_signed_in? -%>
+<script>document.documentElement.classList.add("bb-app");</script>
+<aside class="bb-sidebar" aria-label="Main menu">
+  <%= link_to (product_team ? '/team?page=overview' : '/insa?page=overview'), :class => 'bb-brand' do %>
+    <span class="bb-mark"><img class="bb-logo" src="/insa-static/assets/tana-logo.png" alt="" aria-hidden="true"></span>
+    <span class="bb-word"><span class="bb-name"><b>TANA</b></span><small>BILLING</small></span>
+  <% end %>
+
+  <%= link_to (product_team ? (InsaTenant.tenants_for(current_user).count { |t| t.name.to_s !~ /\sTEST\b/ } > 1 rescue false) ? '/tenants?choose=1' : switch_url : '/tenants'), :class => 'bb-workspace', :title => (product_team ? 'Your product' : 'Choose a product') do %>
+    <span class="bb-ws-ico"><%= svg.call('shield') %></span>
+    <span class="bb-ws-text"><b><%= product_team ? (product_name || 'My product') : (product_name ? product_name : 'Admin workspace') %></b>
+      <small><%= product_team ? (test_data ? 'Product team · TEST data' : 'Product team') : (product_name ? 'Admin workspace · ' + (test_data ? 'TEST copy' : 'Administrator') : 'Administrator') %></small></span>
+    <span class="bb-ws-caret">&#8964;</span>
+  <% end %>
+
+  <nav class="bb-nav">
+    <% nav.each do |section, items| %>
+      <div class="bb-nav-section"><%= section %></div>
+      <% items.each do |label, href, active, ico| %>
+        <%= link_to href, :class => "bb-nav-item#{active ? ' active' : ''}" do %><%= svg.call(ico) %><span><%= label %></span><% if ico == 'pulse' %><i class="bb-dot" title="Checked every minute"></i><% end %><% end %>
+      <% end %>
+    <% end %>
+    <% unless product_team -%>
+      <div class="bb-nav-section">Billing engine (Kaui)</div>
+      <%= link_to kaui_engine.home_path, :class => 'bb-nav-item' do %><%= svg.call('users') %><span>Kaui accounts</span><% end %>
+      <%= link_to kaui_engine.tags_path, :class => 'bb-nav-item' do %><%= svg.call('layers') %><span>Tags &amp; fields</span><% end %>
+      <% if current_user.root? -%>
+        <%= link_to kaui_engine.admin_tenants_path, :class => 'bb-nav-item' do %><%= svg.call('box') %><span>Tenants &amp; users</span><% end %>
+      <% end -%>
+    <% end -%>
+  </nav>
+
+  <div class="bb-side-foot">
+    <%= link_to docs_url, :class => 'bb-help' do %><%= svg.call('help') %><span>Help &amp; documentation</span><% end %>
+    <div class="bb-user">
+      <% who = current_user.kb_username.to_s %>
+      <span class="bb-avatar"><%= (who.split(/[@._\-\s]+/).reject(&:blank?).first(2).map { |w| w[0] }.join.upcase.presence || 'U') %></span>
+      <span class="bb-user-text"><b title="<%= who %>"><%= who.sub(/@.*/, '') %></b><small><%= product_team ? 'Product team' : (current_user.root? ? 'Administrator' : 'Staff') %></small></span>
+      <%= link_to kaui_engine.destroy_user_session_path, :method => :delete, :class => 'bb-signout', :title => 'Sign out' do %><%= svg.call('out') %><% end %>
+    </div>
+  </div>
+</aside>
+
+<header class="bb-topbar <%= team_look ? 'team-header' : 'admin-header' %>">
+  <nav class="bb-crumbs" aria-label="Where you are">
+    <span><%= product_team ? (product_name || 'My product') : 'Workspace' %></span><span class="sep">&rsaquo;</span>
+    <b><%= current ? current[0] : (request.path.start_with?('/tenants') ? (product_team ? 'Which data' : 'Choose a product') : 'Kaui') %></b>
+  </nav>
+  <div class="bb-top-right">
+    <% if product_team && tenant_selected? -%>
+      <div class="bb-mode" role="group" aria-label="Live or test data">
+        <%= link_to (test_data ? switch_url : '#'), :class => "bb-mode-btn#{test_data ? '' : ' on'}", :title => 'Your real customers and money' do %><i class="live"></i>Live mode<% end %>
+        <%= link_to (test_data ? '#' : switch_url), :class => "bb-mode-btn#{test_data ? ' on' : ''}", :title => 'The TEST copy: fake money' do %><i class="test"></i>Sandbox<% end %>
+      </div>
+    <% elsif tenant_selected? -%>
+      <%= link_to '/tenants', :class => "bb-product-pill#{test_data ? ' test' : ''}", :title => 'Choose another product' do %><i></i><%= product_name || 'Product' %><%= test_data ? ' · TEST' : '' %><%= svg.call('switch') %><% end %>
+    <% end -%>
+    <% if tenant_selected? -%>
+      <%= form_tag kaui_engine.search_path, :role => 'search', :id => 'searchform', :method => 'get', :class => 'bb-search' do %>
+        <%= svg.call('search') %><%= text_field_tag :q, '', :placeholder => (product_team ? 'Search customers' : 'Search accounts, invoices...'), :'aria-label' => 'Search' %>
+      <% end %>
+    <% end -%>
+    <% unless product_team -%><div id="main-menu"><div class="tag-bar"></div></div><% end -%>
+    <span class="bb-avatar sm" title="<%= current_user.kb_username %>"><%= (current_user.kb_username.to_s.split(/[@._\-\s]+/).reject(&:blank?).first(2).map { |w| w[0] }.join.upcase.presence || 'U') %></span>
+  </div>
+</header>
+<% else -%>
+<%# Signed out (sign-in, create account): a quiet Google-style page, no bar. %>
+<script>["pageswap","pagereveal"].forEach(function(t){window.addEventListener(t,function(e){var v=e.viewTransition;if(v){[v.ready,v.finished,v.updateCallbackDone].forEach(function(p){if(p)p.catch(function(){});});}});});document.documentElement.classList.add("bb-auth");</script>
+<% end -%>
+<%# Kaui's plugin menu (the plug icon, standalone.js) asks the server for installed plugins. Without plugins, or before a
+    product is chosen, it drew an EMPTY menu. Shown only to INSA staff, and only when there really are plugins. %>
+<script>
+  window.populatePluginMenu = function () {
+    <% if product_team || !user_signed_in? -%>return;<% end -%>
+    if (!window.Routes || !Routes.available_engines_url) return;
+    $.ajax({ type: "GET", dataType: "json", url: Routes.available_engines_url({ format: "json" }) }).done(function (all) {
+      var engines = Array.isArray(all) ? all.filter(function (e) { return e && e.name && e.path; }) : [];
+      if (!engines.length) return;
+      var box = $("<div>", { "class": "tag-select-box" });
+      $.each(engines, function (i, e) { box.append($("<a>", { href: e.path }).text(e.name)); });
+      var span = $("<span>").append($("<i>", { "class": "fa fa-plug" }), $("<i>", { "class": "fa fa-caret-down" }));
+      $("#main-menu").find(".tag-bar").prepend($("<div>", { "class": "tag-select" }).append(span, box));
+    });
+  };
+</script>
+<%# POP-UP MESSAGES (toasts), bottom right, gone after 15 seconds (or the close button). No permanent bars:
+    - TEST data: once, when a team switches to its Sandbox (the top bar's Live mode / Sandbox switch shows it after that);
+    - Tana problem / webhook trouble in the team's own apps (gateway team-status.ts): when it appears or changes,
+      again at most every 10 minutes while it lasts. Checked every minute. Details stay on Tasks and Jobs. %>
+<div id="bb-toasts" class="bb-toasts" aria-live="polite"></div>
+<script>
+  (function () {
+    var box = document.getElementById("bb-toasts");
+    var ICON = { warn: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+      down: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>', info: '<path d="M10 2v7.3L4.5 19A2 2 0 0 0 6.3 22h11.4a2 2 0 0 0 1.8-3L14 9.3V2M8.5 2h7M7 15h10"/>' };
+    function store(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return null; } }
+    window.bbToast = function (kind, title, text, link) {
+      var t = document.createElement("div"); t.className = "bb-toast " + kind; t.setAttribute("role", kind === "down" ? "alert" : "status");
+      t.innerHTML = '<svg class="bb-toast-ico" viewBox="0 0 24 24" aria-hidden="true">' + (ICON[kind] || ICON.info) + '</svg><div class="bb-toast-body"><b></b><span></span></div>' +
+        '<button type="button" class="bb-toast-x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button><i class="bb-toast-time"></i>';
+      t.querySelector("b").textContent = title; t.querySelector("span").textContent = text;
+      if (link) { var a = document.createElement("a"); a.href = link[1]; a.textContent = link[0]; t.querySelector(".bb-toast-body").appendChild(a); }
+      var gone = function () { t.classList.add("out"); setTimeout(function () { t.remove(); }, 250); };
+      t.querySelector(".bb-toast-x").addEventListener("click", gone);
+      box.appendChild(t); setTimeout(gone, 15000);
+    };
+    // once per subject, again only when it changes or after 10 minutes
+    function once(key, fn) { var last = store("bb-toast-" + key), now = Date.now(); if (last && now - Number(last.split("|")[0]) < 600000 && last.split("|")[1] === fn.sig) return; store("bb-toast-" + key, now + "|" + fn.sig); fn(); }
+<% if test_data -%>
+    (function () { var f = function () { bbToast("info", "You are in Sandbox", "Test buyers, fake money and TEST invoices. Nothing here is real.", ["Switch to live data", "<%= switch_url %>"]); };
+      f.sig = "<%= session[:kb_tenant_id] %>"; var seen = store("bb-sandbox-seen"); if (seen !== f.sig) { store("bb-sandbox-seen", f.sig); f(); } })();
+<% end -%>
+<% if product_team -%>
+    function check() {
+      fetch("/team/dev/status", { credentials: "same-origin", headers: { Accept: "application/json" } }).then(function (r) {
+        if (r.status === 401) return null;
+        if (!r.ok) { var f0 = function () { bbToast("down", "Tana is not answering", "Please try again in a few minutes."); }; f0.sig = "noanswer"; once("down", f0); return null; }
+        return r.json();
+      }).then(function (s) {
+        if (!s) return;
+        if (s.system && s.system.length) { var msg = s.system.map(function (x) { return x.message; }).join(" ");
+          var f1 = function () { bbToast("down", "Tana is having a problem", msg + " Our team is working on it."); }; f1.sig = msg; return once("down", f1); }
+        var live = (s.apps || []).filter(function (a) { return !a.test; });
+        if (live.length) { var names = live.map(function (a) { return a.app; }).join(", ");
+          var f2 = function () { bbToast("warn", "Webhook trouble in " + names, "Your backend is missing some events.", ["See the failing webhooks", "/team?page=jobs"]); };
+          f2.sig = names + live.map(function (a) { return a.failed + "/" + a.retrying + "/" + a.waitingUrl; }).join(); once("hooks", f2); }
+      }).catch(function () {});
+    }
+    check(); setInterval(check, 60000);
+<% end -%>
+  })();
+</script>

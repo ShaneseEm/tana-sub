@@ -1,0 +1,73 @@
+<%# INSA: Kaui's messages, in plain words. "Request error:" is dropped; being sent to the sign-in page is not an error,
+    so "You need to sign in before continuing" shows as a calm note. (Copy of Kaui 3.0.9's kaui_flash, changed here only.) %>
+<% [:error, :alert].each do |key| %>
+    <% if flash[key] %>
+        <% msg = flash[key].to_s.sub(/\ARequest error:\s*/i, '') %>
+        <% signin = msg =~ /need to sign in|signed out|session expired/i %>
+        <div class="row server-alert">
+          <div class="col-md-12">
+            <div class="alert <%= signin ? 'alert-info' : 'alert-danger' %>"><%= signin ? 'Please sign in to continue.' : msg %></div>
+          </div>
+        </div>
+    <% end %>
+<% end %>
+
+
+<% if defined?(@account)  %>
+<% if @account.errors.any? %>
+  <h3>The following errors prevented the account from being created:</h3>
+
+  <div class="row server-alert">
+    <div class="col-md-12">
+      <div class="alert alert-danger">
+        <% @account.errors.values.flatten.each do |msg| %>
+
+          <li><%= msg %></li>
+
+        <% end %>
+      </div>
+    </div>
+  </div>
+<% end %>
+<% end %>
+
+
+
+
+
+<% if flash[:warning] %>
+  <div class="row server-alert">
+    <div class="col-md-12">
+      <div class="alert alert-warning"><%= flash[:warning] %></div>
+    </div>
+  </div>
+<% end %>
+<% if flash[:notice] %>
+    <div class="row server-alert">
+      <div class="col-md-12">
+        <div class="alert alert-info"><%= flash[:notice] %></div>
+      </div>
+    </div>
+<% end %>
+<!--This is for ajax calls that need to notify for error, to trigger this alert use ajaxAlert(message, timeout)-->
+<div id="ajaxErrorAlert" class="row ajaxAlert" style="display: none">
+  <div class="col-md-12">
+    <div class="alert alert-danger">
+      <button type="button" class="close" aria-label="Close">
+        <span aria-hidden="true">&times;</span>
+      </button>
+      <span id="ajaxErrorAlertMessage" class="ajaxAlertMessage"></span>
+    </div>
+  </div>
+</div>
+<!--This is for ajax calls that need to notify information, to trigger this alert use ajaxInfo(message, timeout)-->
+<div id="ajaxInfoAlert" class="row ajaxAlert" style="display: none">
+  <div class="col-md-12">
+    <div class="alert alert-info">
+      <button type="button" class="close" aria-label="Close">
+        <span aria-hidden="true">&times;</span>
+      </button>
+      <span id="ajaxInfoAlertMessage" class="ajaxAlertMessage"></span>
+    </div>
+  </div>
+</div>

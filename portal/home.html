@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tana</title>
+  <style>
+    :root { --navy: #0b2e6b; --orange: #f28c1c; --line: #e1e6ef; --bg: #f4f6fa; --text: #1c2536; --muted: #667085; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+    header { background: var(--navy); color: #fff; padding: 12px 20px; font-weight: 700; display: flex; gap: 10px; align-items: center; border-bottom: 3px solid var(--orange); }
+    .mark { width: 28px; height: 28px; border-radius: 7px; background: var(--orange); display: grid; place-items: center; }
+    main { max-width: 900px; margin: 0 auto; padding: 40px 16px; }
+    h1 { color: var(--navy); margin: 0 0 6px; }
+    .lead { color: var(--muted); margin: 0 0 28px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    a.card { display: block; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 22px; color: inherit; text-decoration: none; }
+    a.card:hover { border-color: var(--navy); box-shadow: 0 4px 18px rgba(11, 46, 107, .08); }
+    a.card h2 { margin: 0 0 6px; color: var(--navy); font-size: 20px; }
+    a.card p { margin: 0; color: var(--muted); }
+    a.card span { display: inline-block; margin-top: 14px; color: var(--navy); font-weight: 600; }
+    .flow { margin-top: 36px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; }
+    .flow h2 { margin: 0 0 10px; font-size: 17px; color: var(--navy); }
+    .flow ol { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+  </style>
+</head>
+<body>
+<header><span class="mark">B</span> Tana <span style="font-weight:400;opacity:.85">INSA subscription and billing</span></header>
+<main>
+  <h1>One billing system for every INSA product</h1>
+  <p class="lead">Debo, Erga, Serqni and the other products sell plans in their own apps. Tana handles the plans, payments, invoices and renewals, and tells each product what happened by webhook.</p>
+  <div class="cards">
+    <a class="card" href="http://127.0.0.1:9091/users/sign_in"><h2>Product teams</h2><p>Debo, Erga, Serqni...: create an account, get your API key, connect your app and see your subscribers, invoices and payments.</p><span>Sign in or create an account &rarr;</span></a>
+    <a class="card" href="http://127.0.0.1:9090/"><h2>INSA admin</h2><p>INSA staff: Kaui with the INSA menu. Approve API keys, manage products, plans, customers, invoices and payments.</p><span>Admin (Kaui) &rarr;</span></a>
+    <a class="card" href="/docs/"><h2>API guide</h2><p>Open to everyone: how to sell a plan, receive webhooks and check a user's access.</p><span>Read the guide &rarr;</span></a>
+  </div>
+  <div class="flow">
+    <h2>How it works</h2>
+    <ol>
+      <li>INSA adds the product (for example Debo). The Debo team creates an account in the <b>product portal</b>, and creates an app.</li>
+      <li>An INSA admin approves the app in Kaui (INSA &rarr; Developer key requests). The team sees the app's key once and its own dashboard.</li>
+      <li>The team follows the <b>API guide</b>: a buyer picks a plan on the Debo website, Debo's server creates the subscription and sends the buyer to the payment page (telebirr, Chapa...).</li>
+      <li>A user buys a plan on the Debo page and pays. Tana sends Debo a <b>webhook</b> (paid, renewed, overdue, cancelled) and Debo turns access on or off.</li>
+    </ol>
+  </div>
+</main>
+</body>
+</html>

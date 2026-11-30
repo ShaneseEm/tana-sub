@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en" data-site="{{SITE}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="birtu-api" content="{{API_BASE}}">
+  <title>Guide · Tana docs</title>
+  <meta name="description" content="Connect your product to Tana: get a key, receive webhooks, add plans, sell a plan.">
+  <link rel="stylesheet" href="/docs-static/docs.css?v={{V}}">
+</head>
+<body>
+<article>
+<span class="d-eyebrow">Guide</span>
+<h1 id="intro" data-toc="Introduction">Connect your product to Tana</h1>
+<p class="lead">Tana bills your users, takes their payment and issues the VAT invoices. <b>Your system never handles money.</b>
+You tell Tana who wants which plan. Tana tells you by <b>webhook</b> when to turn access on or off.</p>
+<div class="cards">
+  <a class="card" href="#key"><b>Get started</b><span>From your key to your first sale, in five steps.</span></a>
+  <a class="card" href="/docs/api"><b>API reference</b><span>Every call, error and limit.</span></a>
+  <a class="card" href="/docs/mcp"><b>AI assistants (MCP)</b><span>Use Claude, VS Code or Cursor with your billing.</span></a>
+</div>
+<hr>
+
+<h2 id="flow">How it works</h2>
+<ol class="steps">
+  <li>You <a href="/signup">create an account</a> and create an <b>app</b> in <b>My apps</b>. An admin approves it and you get its <b>key</b>.</li>
+  <li>You register your <b>webhook URL</b> and add your <b>plans</b>.</li>
+  <li>A user picks a plan on your website. Your server creates the subscription, asks for the payment page and sends the user there.</li>
+  <li>The user pays. You receive the webhook <code>subscription.activated</code> and <b>turn access on</b>.</li>
+  <li>Every period Tana bills again. Paid: <code>subscription.renewed</code>. Not paid: <code>subscription.suspended</code> (turn access off), and <code>subscription.resumed</code> when they pay.</li>
+  <li><b>You tell your users.</b> Tana sends them no email or SMS: each webhook is your cue to email them (invoice ready, payment received or failed, please pay, suspended, cancelled).</li>
+</ol>
+<p>Base URL: <code><span class="base">https://billing.insa.gov.et</span></code>. JSON in and out. Money in ETB. Send your key in every request: <code>X-API-Key: YOUR_KEY</code>.</p>
+
+<h2 id="key">1. Get your key</h2>
+<ol class="steps">
+  <li><a href="/signup">Create an account</a> (email and password), then <a href="/users/sign_in">sign in</a>.</li>
+  <li>In <b>My apps</b>, click <b>Create an app</b>: give it a name, choose your product (Debo, Erga, …) or <b>My product is new</b>, and say what it does.</li>
+  <li>An admin checks and approves it. Then click <b>Show my key</b>. It is shown <b>once</b>: save it in your server's settings.</li>
+</ol>
+<p>Keys start with <code>birtu_live_…</code> and work with <b>real customers and real money</b>. Keep the key on your server only, never in a web page or mobile app.
+Lost it, or someone else may have it? In <b>My apps</b> click <b>Get a new key</b>: the old one keeps working for the time you choose (1 hour, 24 hours, 7 days, or right now if it leaked), so nothing stops while you swap it.</p>
+<h3 id="test-key">Test key (Sandbox)</h3>
+<p>When you create an app you get a <b>test key</b> (<code>birtu_test_…</code>) at once, before anything is approved. It works on a TEST copy of your product with the same plans:
+test buyers, fake money (the test wallet), invoices numbered TEST. Build and test with it, then switch your server to the live key.
+The <b>Live mode / Sandbox</b> switch at the top of Tana shows the test copy.</p>
+<div class="callout tip"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+<p><b>Developer tools</b> in Tana does the steps below with you and ticks each one when it works.</p></div>
+
+<h2 id="webhook">2. Receive webhooks</h2>
+<h3 id="register" data-toc="Register your URL">a. Register your URL</h3>
+<p>Your URL must be https and reachable from Tana. The answer gives your <code>signingSecret</code>: store it like a password.</p>
+<pre>curl -X PUT <span class="base">https://billing.insa.gov.et</span>/v1/webhook -H "X-API-Key: <i>YOUR_KEY</i>" \
+  -H "Content-Type: application/json" -d '{"url": "https://yourproduct.insa.gov.et/billing-webhooks"}'</pre>
+<h3 id="verify" data-toc="Verify every webhook">b. Verify every webhook</h3>
+<p>Each webhook is a POST like this:</p>
+<pre>X-Event-Id:  6f1c...      X-Timestamp: 1794470000
+X-Signature: sha256=<i>HMAC-SHA256(signingSecret, X-Timestamp + "." + raw body)</i>
+
+{"id": "6f1c...", "type": "subscription.activated", "data": {"customerId": "a1b2...", "plan": "scanner-pro-monthly"}}</pre>
+<p>Check the signature, refuse timestamps older than 5 minutes, handle each event id once, and answer <b>2xx</b>. Anything else is retried for about a day.</p>
+<div class="tabs">
+<section data-tab="Node.js">
+<pre>app.post("/billing-webhooks", express.raw({ type: "application/json" }), (req, res) =&gt; {
+  const ts = req.get("X-Timestamp");
+  const expected = crypto.createHmac("sha256", process.env.TANA_SECRET).update(ts + "." + req.body).digest("hex");
+  const given = (req.get("X-Signature") || "").replace("sha256=", "");
+  if (given.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected))
+      || Math.abs(Date.now() / 1000 - Number(ts)) &gt; 300) return res.status(401).end();
+  const event = JSON.parse(req.body);
+  if (!alreadyHandled(event.id)) handle(event);   // e.g. turn access on for event.data.customerId
+  res.status(200).end();
+});</pre>
+</section>
+<section data-tab="Python">
+<pre>@app.post("/billing-webhooks")
+def billing_webhook():
+    ts, body = request.headers.get("X-Timestamp", ""), request.get_data()
+    expected = hmac.new(SECRET.encode(), ts.encode() + b"." + body, hashlib.sha256).hexdigest()
+    given = request.headers.get("X-Signature", "").removeprefix("sha256=")
+    if not hmac.compare_digest(given, expected) or abs(time.time() - int(ts or 0)) &gt; 300:
+        return "", 401
+    event = json.loads(body)
+    if not already_handled(event["id"]):
+        handle(event)
+    return "", 200</pre>
+</section>
+<section data-tab="PHP">
+<pre>$body = file_get_contents('php://input');
+$ts = $_SERVER['HTTP_X_TIMESTAMP'] ?? '';
+$expected = hash_hmac('sha256', $ts . '.' . $body, getenv('TANA_SECRET'));
+$given = str_replace('sha256=', '', $_SERVER['HTTP_X_SIGNATURE'] ?? '');
+if (!hash_equals($expected, $given) || abs(time() - (int)$ts) &gt; 300) { http_response_code(401); exit; }
+$event = json_decode($body, true);
+if (!already_handled($event['id'])) handle($event);
+http_response_code(200);</pre>
+</section>
+</div>
+<h3 id="test-webhook" data-toc="Send yourself a test">c. Send yourself a test</h3>
+<p><code>POST /v1/webhooks/test</code>, or the button in <b>Developer tools</b>. No server yet? <b>Jobs &gt; Use Tana's test receiver</b> catches your test webhooks for you.</p>
+
+<h2 id="plans">3. Add your plans</h2>
+<p>Choose one of four plan types (<code>type</code>). The easiest is <b>Developer tools</b> in Tana; the API call is the same.</p>
+<table>
+  <tr><th><code>type</code></th><th>Use it for</th><th>You send</th></tr>
+  <tr><td><code>flat</code> (default)</td><td>One price, e.g. Individual 100 ETB / month</td><td><code>price</code></td></tr>
+  <tr><td><code>per_user</code></td><td>Price × number of users, e.g. 150 ETB per user, at least 50</td><td><code>price</code> (per user), <code>minQuantity</code></td></tr>
+  <tr><td><code>addon</code></td><td>An extra on top of a plan, e.g. one more videobridge</td><td><code>price</code> (per item)</td></tr>
+  <tr><td><code>usage</code></td><td>Pay per use, billed at the end of the month, e.g. 5 ETB per GB</td><td><code>unit</code>, <code>unitPrice</code>, optional <code>price</code> (fixed fee)</td></tr>
+</table>
+<pre>curl -X POST <span class="base">https://billing.insa.gov.et</span>/v1/plans -H "X-API-Key: <i>YOUR_KEY</i>" -H "Content-Type: application/json" \
+  -d '{"plan": "debo-starter-monthly", "type": "per_user", "product": "Business Starter", "billingPeriod": "MONTHLY",
+       "price": 150, "minQuantity": 50,
+       "features": {"max_participants": 200, "waiting_room": true, "erga_integration": true}}'</pre>
+<p><b>Features</b> (optional) are what the plan unlocks: numbers, <code>true</code>/<code>false</code> or short text. They come back in your webhooks and in
+<a href="/docs/api#access">entitlements</a>, so your code reads them instead of hard-coding each plan. Change them with <code>PUT /v1/plans/{plan}/features</code>.</p>
+<p><code>billingPeriod</code>: <code>MONTHLY</code>, <code>QUARTERLY</code> or <code>ANNUAL</code>. Prices include 15% VAT.
+Your pricing page shows <code>GET /v1/plans</code>.</p>
+
+<h2 id="sell">4. Sell a plan</h2>
+<h3 id="customer" data-toc="Create the customer">a. Create the customer</h3>
+<p>Once per user, with your own user id as <code>externalKey</code>. Keep the returned <code>id</code> next to your user.</p>
+<pre>curl -X POST <span class="base">https://billing.insa.gov.et</span>/v1/customers -H "X-API-Key: <i>YOUR_KEY</i>" -H "Content-Type: application/json" \
+  -d '{"externalKey": "user-4711", "name": "Abebe Kebede PLC", "email": "it@abebe.et", "tin": "0012345678"}'
+→ 201 {"id": "a1b2c3d4-..."}</pre>
+<p>Safe to retry: the same <code>externalKey</code> returns that customer (<code>200 {"id": …, "existing": true}</code>).
+One customer per email in your app: another <code>externalKey</code> with a used email is refused with <code>409 email_taken</code> (an admin can allow several for your product).</p>
+<h3 id="subscription" data-toc="Start the subscription">b. Start the subscription</h3>
+<pre>curl -X POST <span class="base">https://billing.insa.gov.et</span>/v1/subscriptions -H "X-API-Key: <i>YOUR_KEY</i>" -H "Content-Type: application/json" \
+  -d '{"customerId": "a1b2c3d4-...", "planName": "debo-standard-monthly", "quantity": 200,
+       "addons": [{"plan": "debo-extra-videobridge", "quantity": 2}]}'
+→ 201 {"id": "c3d4...", "quantity": 200, "addons": [{"id": "e5f6...", "plan": "debo-extra-videobridge", "quantity": 2}],
+       "invoice": {"id": "f7a8...", "amountDue": 60000, "currency": "ETB"}, "payWith": ["telebirr", "chapa", "bank_transfer"]}</pre>
+<p>One active subscription per plan per customer: buying the same plan again answers <code>409 already_subscribed</code>, also when two requests arrive at the same moment. Use change-plan or quantity to change it.
+<code>quantity</code> is the number of users, only for <code>per_user</code> plans (leave it out and the minimum is used). <code>addons</code> is optional; plan and add-ons are on one invoice.</p>
+<h3 id="payment" data-toc="Take the payment">c. Take the payment</h3>
+<p>Tana has no pages for your users: your page shows the price and the methods (<code>payWith</code>). When the user picks one,
+your server asks for the provider's payment page and sends the user there. After paying, the provider sends the user back to your <code>returnUrl</code>.</p>
+<pre>curl -X POST <span class="base">https://billing.insa.gov.et</span>/v1/invoices/f7a8.../pay -H "X-API-Key: <i>YOUR_KEY</i>" -H "Content-Type: application/json" \
+  -d '{"channel": "telebirr", "returnUrl": "https://debo.insa.gov.et/billing/done"}'
+→ 200 {"status": "redirect", "redirectUrl": "https://...provider page...", "amountDue": 60000, "currency": "ETB"}</pre>
+<p><b>Bank transfer:</b> upload the receipt with <code>POST /v1/invoices/{id}/bank-transfer</code>; finance checks it and the invoice is paid.
+<b>Renewals:</b> every period you get <code>invoice.issued</code> with the new <code>invoiceId</code>; ask the user to pay it the same way.</p>
+<div class="callout warn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+<p><b>Do not turn access on yet.</b> Wait for the <code>subscription.activated</code> webhook: it comes only after the payment is confirmed. With a free trial it comes at once.</p></div>
+
+<h2 id="events">5. React to webhooks</h2>
+<p>Tana does not email or text your users: send your own messages from these webhooks.</p>
+<table>
+  <tr><th>Webhook</th><th>Your product does</th></tr>
+  <tr class="key"><td><code>subscription.activated</code></td><td><b>Turn access on</b>: <code>data.plan</code>, <code>data.quantity</code>, <code>data.features</code>. For an add-on, <code>data.type</code> is <code>addon</code> and <code>data.addonOf</code> is the main subscription</td></tr>
+  <tr><td><code>subscription.renewed</code></td><td>Keep access on</td></tr>
+  <tr><td><code>subscription.upgraded</code> / <code>downgraded</code></td><td>Switch to <code>data.plan</code> and its <code>data.features</code></td></tr>
+  <tr><td><code>subscription.quantity_changed</code></td><td>Allow <code>data.quantity</code> users (was <code>data.previousQuantity</code>)</td></tr>
+  <tr><td><code>subscription.past_due</code></td><td>Show "please pay" and email the user; if <code>data.access</code> is <code>limited</code>, limit features</td></tr>
+  <tr class="key"><td><code>subscription.suspended</code></td><td><b>Turn access off</b> (keep the data) and tell the user</td></tr>
+  <tr class="key"><td><code>subscription.resumed</code></td><td><b>Turn access back on</b></td></tr>
+  <tr><td><code>subscription.cancelled</code></td><td>End access at the end of the period, tell the user, clean up as your policy says</td></tr>
+</table>
+<p class="muted">Also sent, for information: <code>customer.created</code>, <code>invoice.issued</code>, <code>payment.succeeded</code>, <code>payment.failed</code>,
+<code>plan.price_changed</code>, <code>webhook.test</code>. Every webhook has <code>data.customerId</code>.</p>
+
+<h2 id="checklist">Before your first real buyer</h2>
+<ul>
+  <li>Webhook registered and checked: the test webhook (<code>webhook.test</code>) arrives and your signature check passes.</li>
+  <li>Plans added, and your pricing page shows <code>GET /v1/plans</code>.</li>
+  <li>You handle <code>subscription.activated</code> (access on), <code>suspended</code> (off) and <code>resumed</code> (on again).</li>
+  <li>You send your own emails to users for invoices, payments, overdue and cancellation (Tana sends none).</li>
+  <li>Your server uses the <b>live key</b>, kept in its settings, never in a web page.</li>
+</ul>
+</article>
+<script src="/docs-static/docs.js?v={{V}}"></script>
+</body>
+</html>

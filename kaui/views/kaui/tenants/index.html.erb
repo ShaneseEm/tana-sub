@@ -1,0 +1,31 @@
+<%# INSA: Kaui's "Choose tenant" page in plain words. A tenant is one product's data (or its TEST copy). %>
+<% team = current_user.kb_username.to_s.include?('@') %>
+<div class="register">
+  <div class="col-md-8 col-md-offset-2">
+    <div class="column-block">
+      <% if team %>
+        <h1>Which data do you want to open?</h1>
+        <p class="text-muted"><b>Live</b> (the product's name): your real customers and real money, made with your live key.<br>
+          <b>TEST</b> (the name ends with TEST): the test copy, fake money, made with your test key while you build.<br>
+          You can switch any time: My product &gt; Switch to test data / live data.</p>
+      <% else %>
+        <h1>Choose a product</h1>
+        <p class="text-muted">Staff work in one product at a time. Products ending with TEST are their test copies (fake money).
+          Switch any time from this page.</p>
+      <% end %>
+      <%= form_tag({ :action => :select_tenant }, :class => 'form-horizontal') do %>
+        <div class="form-group">
+          <%= label_tag :kb_tenant_id, team ? 'Data' : 'Product', :class => 'col-sm-2 control-label' %>
+          <div class="col-sm-10">
+            <%= select_tag :kb_tenant_id, options_for_select(@tenants.map { |t| [t.name.to_s.sub(/\s*\([^)]*\)\z/, '').presence || t.api_key, t.kb_tenant_id] }, session[:kb_tenant_id]), :class => 'form-control' %>
+          </div>
+        </div>
+        <div class="form-group">
+          <div class="col-sm-offset-2 col-sm-10">
+            <%= submit_tag 'Open', :class => 'btn btn-primary' %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

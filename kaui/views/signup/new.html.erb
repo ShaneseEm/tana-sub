@@ -1,0 +1,50 @@
+<%# Product team sign-up (controllers/signup_controller.rb), in the same style as the teams' sign-in: a bordered card, the
+    form on the left with underline fields, the dashboard illustration on the right. Staff accounts are made by INSA. %>
+<% docs_url = '/docs' %>
+<div class="t-auth">
+  <a class="t-back" href="/" aria-label="Back to the home page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Back to home</span></a>
+  <span class="t-blob t-b1" aria-hidden="true"></span><span class="t-blob t-b2" aria-hidden="true"></span>
+  <main class="t-card" aria-labelledby="t-title">
+    <section class="t-form-side">
+      <a class="t-brand" href="/" title="Tana home"><span class="t-mark" aria-hidden="true"><img class="bb-logo" src="/insa-static/assets/tana-logo.png" alt="" aria-hidden="true"></span>TANA</a>
+      <div class="t-form-wrap">
+        <h1 id="t-title">Create account</h1>
+        <p class="t-sub">For Debo, Erga, Serqni and every other product. Then create your app: you get a test key at once.</p>
+        <% if @error %><p class="t-error" role="alert"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><%= @error %></p><% end %>
+        <%= form_tag '/signup', :class => 't-form', :id => 't-signup' do %>
+          <div class="t-row">
+            <div class="t-field"><label for="t-name">Your name</label><%= text_field_tag :name, @form[:name], :id => 't-name', :placeholder => 'Abebe Kebede', :required => true, :maxlength => 100, :autofocus => true, :autocomplete => 'name' %></div>
+            <div class="t-field"><label for="t-org">Team or product</label><%= text_field_tag :organization, @form[:organization], :id => 't-org', :placeholder => 'Debo team', :required => true, :maxlength => 60 %></div>
+          </div>
+          <div class="t-field"><label for="t-email">Work email</label><%= email_field_tag :email, @form[:email], :id => 't-email', :placeholder => 'dev@debo.insa.gov.et', :required => true, :autocomplete => 'username' %></div>
+          <div class="t-row">
+            <div class="t-field"><label for="t-pass">Password</label>
+              <div class="t-pass"><%= password_field_tag :password, nil, :id => 't-pass', :placeholder => '12+ characters', :required => true, :minlength => 12, :autocomplete => 'new-password' %>
+                <button type="button" class="t-eye" id="t-eye" aria-label="Show passwords" aria-pressed="false">
+                  <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+                </button></div></div>
+            <div class="t-field"><label for="t-pass2">Confirm password</label><%= password_field_tag :password_confirmation, nil, :id => 't-pass2', :placeholder => 'Type it again', :required => true, :autocomplete => 'new-password' %></div>
+          </div>
+          <p class="t-forgot">Use letters and digits. You sign in with the email above.</p>
+          <button type="submit" class="t-primary">Create account</button>
+        <% end %>
+        <p class="t-alt">Already have an account? <%= link_to 'Sign in', '/users/sign_in' %></p>
+      </div>
+      <p class="t-foot"><%= link_to 'Help', docs_url %> &middot; <%= link_to 'Staff sign-in', "#{InsaMode.admin_url}/users/sign_in" %> &middot; <span>Tana</span></p>
+    </section>
+    <section class="t-art-side" aria-hidden="true"><%= render 'kaui/sessions/team_art' %></section>
+  </main>
+</div>
+<script>
+  (function () {
+    var eye = document.getElementById("t-eye"), a = document.getElementById("t-pass"), b = document.getElementById("t-pass2");
+    if (eye) eye.addEventListener("click", function () { var show = a.type === "password"; [a, b].forEach(function (x) { if (x) x.type = show ? "text" : "password"; });
+      eye.setAttribute("aria-pressed", String(show)); eye.classList.toggle("shown", show); });
+    var form = document.getElementById("t-signup");
+    if (form) form.addEventListener("submit", function (e) {
+      if (a && b && a.value !== b.value) { e.preventDefault(); b.setCustomValidity("The two passwords are not the same"); b.reportValidity(); b.setCustomValidity(""); return; }
+      var btn = form.querySelector(".t-primary"); if (btn) { btn.disabled = true; btn.textContent = "Creating account"; }
+    });
+  })();
+</script>

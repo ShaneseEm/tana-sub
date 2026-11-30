@@ -1,0 +1,104 @@
+<%# The product teams' sign-in illustration (flat, grainy, mono-green): a billing dashboard on a screen, two people
+    working with it, plants and floating shapes. Drawn as SVG, so it is sharp at any size and needs no image file. %>
+<svg class="t-art" viewBox="0 0 560 430" role="img" aria-label="Two people looking at a billing dashboard with charts">
+  <defs>
+    <linearGradient id="tBlob" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bfeadb"/><stop offset="1" stop-color="#8fd6bd"/></linearGradient>
+    <linearGradient id="tScreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6fcfa"/><stop offset="1" stop-color="#e3f5ee"/></linearGradient>
+    <linearGradient id="tLeaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7fd3b6"/><stop offset="1" stop-color="#2fae8c"/></linearGradient>
+    <linearGradient id="tBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22a888"/><stop offset="1" stop-color="#0b7d67"/></linearGradient>
+    <linearGradient id="tCoin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a8e3cf"/><stop offset="1" stop-color="#4bbf9c"/></linearGradient>
+    <filter id="tGrain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.04  0 0 0 0 0.35  0 0 0 0 0.28  0 0 0 .11 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <filter id="tSoft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+
+  <!-- background blob and floor glow -->
+  <path d="M120 120c40-70 140-95 215-70 60 20 70 5 120 25 60 25 80 95 55 150-20 45-10 75-60 100-55 28-120 10-175 25-70 20-140 5-170-50-28-52-20-120 15-180z" fill="url(#tBlob)" opacity=".75"/>
+  <path d="M120 120c40-70 140-95 215-70 60 20 70 5 120 25 60 25 80 95 55 150-20 45-10 75-60 100-55 28-120 10-175 25-70 20-140 5-170-50-28-52-20-120 15-180z" filter="url(#tGrain)" fill="#000"/>
+  <ellipse cx="290" cy="352" rx="210" ry="18" fill="#cdeee2" opacity=".8"/>
+
+  <!-- plants behind the screen -->
+  <g opacity=".95">
+    <path d="M150 300c-40-60-35-140 15-190 30 60 35 130-15 190z" fill="url(#tLeaf)"/>
+    <path d="M168 300c5-70 45-120 100-140-10 70-45 115-100 140z" fill="#5cc6a4" opacity=".8"/>
+    <path d="M470 305c40-45 45-105 10-150-30 45-35 100-10 150z" fill="url(#tLeaf)"/>
+    <path d="M150 300c-40-60-35-140 15-190 30 60 35 130-15 190z" filter="url(#tGrain)" fill="#000"/>
+  </g>
+
+  <!-- floating coin and dots -->
+  <g transform="translate(78 64) rotate(-18)">
+    <ellipse cx="34" cy="28" rx="34" ry="28" fill="url(#tCoin)"/>
+    <ellipse cx="34" cy="24" rx="34" ry="26" fill="#d6f3e9"/>
+    <path d="M14 24l20-14 20 14-20 14z" fill="#7fd3b6"/>
+  </g>
+  <circle cx="470" cy="70" r="11" fill="#7fd3b6"/>
+  <circle cx="500" cy="110" r="5" fill="#a8e3cf"/>
+  <circle cx="60" cy="210" r="6" fill="#a8e3cf"/>
+
+  <!-- the screen -->
+  <g>
+    <rect x="186" y="118" width="270" height="200" rx="12" fill="#0b7d67" opacity=".12" transform="translate(6 8)"/>
+    <rect x="186" y="118" width="270" height="200" rx="12" fill="url(#tScreen)" stroke="#9edcc7" stroke-width="2"/>
+    <rect x="186" y="118" width="36" height="200" rx="12" fill="#bfeadb"/>
+    <rect x="210" y="118" width="12" height="200" fill="#bfeadb"/>
+    <g fill="#ffffff" stroke="#8fd6bd" stroke-width="1.5">
+      <circle cx="204" cy="146" r="7"/><circle cx="204" cy="172" r="7"/><circle cx="204" cy="198" r="7"/><circle cx="204" cy="224" r="7"/><circle cx="204" cy="294" r="7"/>
+    </g>
+    <!-- headline lines -->
+    <rect x="238" y="136" width="70" height="8" rx="4" fill="#6fd0b1"/>
+    <rect x="238" y="150" width="96" height="6" rx="3" fill="#bfeadb"/>
+    <rect x="238" y="161" width="80" height="6" rx="3" fill="#bfeadb"/>
+    <g fill="#8fd6bd"><rect x="238" y="178" width="12" height="10" rx="2"/><rect x="254" y="178" width="12" height="10" rx="2"/><rect x="270" y="178" width="12" height="10" rx="2"/></g>
+    <!-- progress bars -->
+    <rect x="238" y="202" width="96" height="10" rx="5" fill="#d6f3e9"/><rect x="238" y="202" width="72" height="10" rx="5" fill="#2fae8c"/>
+    <rect x="238" y="220" width="96" height="10" rx="5" fill="#d6f3e9"/><rect x="238" y="220" width="54" height="10" rx="5" fill="#5cc6a4"/>
+    <rect x="238" y="238" width="96" height="10" rx="5" fill="#d6f3e9"/><rect x="238" y="238" width="84" height="10" rx="5" fill="#0e9a7f"/>
+    <!-- pie chart -->
+    <circle cx="380" cy="180" r="40" fill="#a8e3cf"/>
+    <path d="M380 180V140a40 40 0 0 1 38 52z" fill="#0e9a7f"/>
+    <path d="M380 180l38 12a40 40 0 0 1-30 27z" fill="#5cc6a4"/>
+    <g fill="#8fd6bd"><rect x="428" y="152" width="8" height="8" rx="2"/><rect x="428" y="168" width="8" height="8" rx="2"/><rect x="428" y="184" width="8" height="8" rx="2"/></g>
+    <g fill="#bfeadb"><rect x="440" y="153" width="10" height="6" rx="3"/><rect x="440" y="169" width="10" height="6" rx="3"/><rect x="440" y="185" width="10" height="6" rx="3"/></g>
+    <!-- bottom chips -->
+    <g><rect x="238" y="266" width="64" height="30" rx="7" fill="#eaf8f2" stroke="#bfeadb"/><circle cx="252" cy="281" r="6" fill="#5cc6a4"/><rect x="262" y="278" width="32" height="6" rx="3" fill="#a8e3cf"/></g>
+    <g><rect x="310" y="266" width="64" height="30" rx="7" fill="#eaf8f2" stroke="#bfeadb"/><circle cx="324" cy="281" r="6" fill="#2fae8c"/><rect x="334" y="278" width="32" height="6" rx="3" fill="#a8e3cf"/></g>
+    <g><rect x="382" y="266" width="64" height="30" rx="7" fill="#eaf8f2" stroke="#bfeadb"/><circle cx="396" cy="281" r="6" fill="#0e9a7f"/><rect x="406" y="278" width="32" height="6" rx="3" fill="#a8e3cf"/></g>
+  </g>
+  <line x1="80" y1="340" x2="500" y2="340" stroke="#8fd6bd" stroke-width="1.5"/>
+
+  <!-- 3D bars in front -->
+  <g transform="translate(352 290)">
+    <path d="M0 50V18l12-6v32z" fill="#2fae8c"/><path d="M12 12l12 6v32l-12-6z" fill="#0b7d67"/><path d="M0 18l12-6 12 6-12 6z" fill="#7fd3b6"/>
+    <path d="M26 50V6l12-6v44z" fill="#5cc6a4"/><path d="M38 0l12 6v44l-12-6z" fill="#0e9a7f"/><path d="M26 6l12-6 12 6-12 6z" fill="#a8e3cf"/>
+    <path d="M52 50V28l12-6v22z" fill="#2fae8c"/><path d="M64 22l12 6v22l-12-6z" fill="#0b7d67"/><path d="M52 28l12-6 12 6-12 6z" fill="#7fd3b6"/>
+    <ellipse cx="38" cy="52" rx="44" ry="6" fill="#0b7d67" opacity=".15"/>
+  </g>
+
+  <!-- person left, holding a chart board -->
+  <g>
+    <rect x="96" y="254" width="66" height="54" rx="4" fill="#ffffff" stroke="#8fd6bd" stroke-width="2"/>
+    <g fill="#5cc6a4"><rect x="108" y="272" width="6" height="28" rx="2"/><rect x="118" y="264" width="6" height="36" rx="2"/><rect x="128" y="278" width="6" height="22" rx="2"/><rect x="138" y="268" width="6" height="32" rx="2"/><rect x="148" y="284" width="6" height="16" rx="2"/></g>
+    <path d="M148 360l6-62h20l4 62z" fill="#0b7d67"/>
+    <path d="M144 362h16l-2 6h-16zM172 362h16l-2 6h-16z" fill="#063f35"/>
+    <path d="M140 300c2-30 10-58 34-62 22 4 30 30 30 62z" fill="url(#tBody)"/>
+    <path d="M150 262c-10 10-12 22-6 32" stroke="#22a888" stroke-width="9" stroke-linecap="round" fill="none"/>
+    <circle cx="172" cy="220" r="15" fill="#f4c6ad"/>
+    <path d="M156 220c0-16 10-24 18-24 12 0 18 10 16 22-6-8-16-12-26-8-2 10-4 18-8 22z" fill="#063f35"/>
+  </g>
+
+  <!-- person right, pointing at a card -->
+  <g>
+    <rect x="408" y="232" width="62" height="24" rx="5" fill="#ffffff" stroke="#8fd6bd" stroke-width="2"/>
+    <rect x="416" y="240" width="38" height="8" rx="4" fill="#a8e3cf"/>
+    <path d="M476 362l-4-74h22l6 74z" fill="#0b7d67"/>
+    <path d="M470 364h18l-1 6h-18zM494 364h18l-1 6h-18z" fill="#063f35"/>
+    <path d="M466 300c0-34 8-58 28-60 22 2 30 28 30 60z" fill="url(#tBody)"/>
+    <path d="M474 258c-12 2-24 0-34-4" stroke="#22a888" stroke-width="9" stroke-linecap="round" fill="none"/>
+    <circle cx="440" cy="254" r="5" fill="#f4c6ad"/>
+    <circle cx="496" cy="216" r="15" fill="#f4c6ad"/>
+    <path d="M481 214c0-14 8-22 18-22 10 0 16 8 15 18-8-4-14-4-20 0-4 4-8 6-13 4z" fill="#063f35"/>
+  </g>
+</svg>

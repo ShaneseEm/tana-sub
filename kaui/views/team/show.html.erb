@@ -1,0 +1,12 @@
+<%# Product team screen inside the Kaui page. Grows with its content (same origin), so there is one scroll bar. %>
+<iframe id="team-frame" class="insa-frame team-frame" title="My product" src="/team/app#<%= @page %><%= params[:focus].to_s.match?(/\A[0-9a-f-]{36}\z/) ? ":#{params[:focus]}" : "" %>"></iframe>
+<script>
+  (function () {
+    var f = document.getElementById("team-frame");
+    function fit() { try { var d = f.contentDocument; if (d && d.body) f.style.height = Math.max(520, d.documentElement.scrollHeight) + "px"; } catch (e) {} }
+    f.addEventListener("load", function () {
+      fit();
+      try { new ResizeObserver(fit).observe(f.contentDocument.body); } catch (e) { setInterval(fit, 1000); }
+    });
+  })();
+</script>

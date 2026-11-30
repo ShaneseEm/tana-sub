@@ -1,0 +1,13 @@
+<%# INSA screen inside the Kaui page. The frame keeps Tana's styles apart from Kaui's. It grows with its
+    content (same origin), so the page has one scroll bar, not two. %>
+<iframe id="insa-frame" class="insa-frame" title="Tana admin" src="/insa/app#<%= @page %>"></iframe>
+<script>
+  (function () {
+    var f = document.getElementById("insa-frame");
+    function fit() { try { var d = f.contentDocument; if (d && d.body) f.style.height = Math.max(520, d.documentElement.scrollHeight) + "px"; } catch (e) {} }
+    f.addEventListener("load", function () {
+      fit();
+      try { new ResizeObserver(fit).observe(f.contentDocument.body); } catch (e) { setInterval(fit, 1000); }
+    });
+  })();
+</script>

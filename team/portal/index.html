@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <link rel="stylesheet" href="/team-static/portal/fonts/fonts.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My apps</title>
+  <link rel="stylesheet" href="/dev/dev.css">
+</head>
+<body class="in-kaui">
+<header class="top">
+  <span class="mark">B</span> Tana <span class="sub">Product portal</span>
+  <span class="spacer"></span>
+  <span id="who" hidden></span>
+  <a class="toplink" href="/docs/" target="_blank" rel="noopener">API guide</a>
+  <a class="toplink" href="/docs/#mcp" target="_blank" rel="noopener">AI assistants (MCP)</a>
+  <button id="signout" class="ghost" type="button" hidden>Sign out</button>
+</header>
+
+<!-- 1. Account: create one or sign in -->
+<section id="login" class="login">
+  <div class="card">
+    <h1>Tana for product teams</h1>
+    <p class="muted">Debo, Erga, Serqni and other products: ask for your API key, connect your app, then see your subscribers, invoices and payments in Kaui.</p>
+    <ol class="flow">
+      <li><b>Create an account</b> for your team.</li>
+      <li><b>Create an app</b> and ask for its API key: pick your product, or tell us about a new one.</li>
+      <li><b>An admin approves</b> it (and adds your product if it is new). You see the app's key here, once.</li>
+      <li><b>Integrate</b> by following the <a href="/docs/" target="_blank" rel="noopener">API guide</a> (open to everyone).</li>
+      <li><b>Work in <a id="kaui-link" href="http://127.0.0.1:9090" target="_blank" rel="noopener">Kaui</a></b>: sign in with the same email and password to see and manage your customers, subscriptions, invoices and payments.</li>
+    </ol>
+  </div>
+  <form id="signin-form" class="card">
+    <h2>Sign in</h2>
+    <label>Email <input name="email" type="email" required autocomplete="username"></label>
+    <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+    <button class="primary" type="submit">Sign in</button>
+    <p class="error" role="alert"></p>
+    <p class="muted small">No account yet? <button type="button" class="link" data-show="signup-form">Create one</button></p>
+  </form>
+  <form id="signup-form" class="card" hidden>
+    <h2>Create a developer account</h2>
+    <label>Your name <input name="name" required maxlength="100" autocomplete="name"></label>
+    <label>Team or product <input name="organization" required minlength="2" maxlength="60" placeholder="Debo team"></label>
+    <label>Work email <input name="email" type="email" required autocomplete="email"></label>
+    <label>Password <input name="password" type="password" required minlength="12" autocomplete="new-password">
+      <span class="hint">At least 12 characters, with letters and digits.</span></label>
+    <button class="primary" type="submit">Create account</button>
+    <p class="error" role="alert"></p>
+    <p class="muted small">Have an account? <button type="button" class="link" data-show="signin-form">Sign in</button></p>
+  </form>
+  <details class="card small">
+    <summary>I already have an API key</summary>
+    <form id="login-form" class="row">
+      <input name="key" required autocomplete="off" spellcheck="false" placeholder="birtu_test_...">
+      <button type="submit">Open the tools</button>
+    </form>
+    <p id="login-error" class="error" role="alert"></p>
+  </details>
+</section>
+
+<!-- 2. Product team page: the team's apps and keys. Its dashboard (customers, subscriptions, invoices, payments) is Kaui. -->
+<div id="team" class="layout" hidden>
+  <nav id="team-nav" aria-label="Sections">
+    <button data-pane="keys" class="active">My apps</button>
+    <button data-pane="mcp">AI assistants (MCP)</button>
+    <button data-pane="tools" class="tools-link">Developer tools &rarr;</button>
+  </nav>
+  <main>
+    <p id="keys-error" class="error" role="alert"></p>
+
+    <section id="pane-keys">
+      <h1>My apps <small id="dev-org"></small></h1>
+      <p id="no-product" class="card note" hidden>Create an app below. An admin checks it and gives you its key.
+        Then you can sign in to Kaui to see your customers, subscriptions, invoices and payments.</p>
+      <div id="status-box"></div>
+      <div id="kaui-box" class="card note" hidden></div>
+      <div class="card table-wrap">
+        <table><thead><tr><th>App</th><th>Product</th><th>Asked on</th><th>Status</th><th>Key</th></tr></thead><tbody id="apps-body"></tbody></table>
+      </div>
+      <div id="reveal-box"></div>
+      <div id="notify-box" class="card"></div>
+      <p id="app-form-done" class="card note" hidden>You already have a key (or a request waiting) for every product. Only one key per product is allowed.</p>
+      <form id="app-form" class="card grid" novalidate>
+        <h2 class="wide">Create an app</h2>
+        <label>App name <input name="name" required minlength="2" maxlength="40" placeholder="Debo website"></label>
+        <label>Product <select name="projectId" id="app-product" required></select></label>
+        <fieldset id="new-product" class="wide grid" hidden>
+          <legend>Your new product <span class="muted small">(added to Tana when the app is approved)</span></legend>
+          <label>Product name <input name="npName" maxlength="60" placeholder="Serqni"></label>
+          <label>Legal seller name (on VAT invoices) <input name="npSeller" maxlength="120" placeholder="Serqni PLC"></label>
+          <label>Seller TIN <input name="npTin" inputmode="numeric" maxlength="15" placeholder="0012345678"></label>
+        </fieldset>
+        <label class="wide">What does the app do? <input name="purpose" required minlength="10" maxlength="500" placeholder="Debo website: people buy monthly plans, we unlock features by webhook"></label>
+        <label class="wide">Your webhook URL (optional, you can set it later) <input name="webhookUrl" type="url" placeholder="https://debo.insa.gov.et/billing/webhooks"></label>
+        <p class="wide muted small">You get a <b>test key</b> at once; the <b>live key</b> when it is approved.</p>
+        <button class="primary" type="submit">Send for approval</button>
+        <p id="app-form-msg" class="wide" role="alert" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <!-- AI assistants (MCP): one-click MCP key and ready-to-copy set-up for each client (dev.js: showMcp) -->
+    <section id="pane-mcp" hidden>
+      <h1>Connect AI assistants to Tana</h1>
+      <p class="muted lead-sm">Choose your AI client below and copy a ready-to-use set-up. Tana's MCP server uses Streamable HTTP; clients that only speak stdio connect through <code>mcp-remote</code>.</p>
+      <div class="mcp-cta">
+        <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8.8-8.8M17 6l3 3M15 8l2 2"/></svg>
+        <div><b>Need a Tana MCP key?</b><span>Make one for your AI assistant with one click. An MCP key is not an API key: it works only with the MCP server, and your server's API key does not work there.</span></div>
+        <button type="button" class="primary" id="mcp-open">Generate MCP key</button>
+      </div>
+      <form id="mcp-form" class="card mcp-form" hidden>
+        <h2>New MCP key</h2>
+        <div class="mcp-fields">
+          <label>App <select name="appId" id="mcp-app" required></select></label>
+          <label>Name <input name="name" maxlength="60" placeholder="Claude Code on my laptop"></label>
+          <fieldset><legend>Data</legend>
+            <label class="opt"><input type="radio" name="env" value="test" checked> <span><b>Test data</b><small>Test buyers and fake money. Recommended.</small></span></label>
+            <label class="opt"><input type="radio" name="env" value="live"> <span><b>Live data</b><small>Real customers. Approved apps only.</small></span></label>
+          </fieldset>
+          <fieldset><legend>Access</legend>
+            <label class="opt"><input type="radio" name="access" value="read" checked> <span><b>Read only</b><small>The assistant can look, never change. Recommended.</small></span></label>
+            <label class="opt"><input type="radio" name="access" value="full"> <span><b>Read and change</b><small>It can also sell, change and cancel. It asks you first.</small></span></label>
+          </fieldset>
+        </div>
+        <div class="mcp-actions"><button class="primary" type="submit">Generate key</button><button type="button" id="mcp-cancel">Cancel</button><span id="mcp-form-msg" class="error" role="alert"></span></div>
+      </form>
+      <div id="mcp-new" hidden></div>
+      <div class="mcp-tabs" role="tablist" aria-label="AI client" id="mcp-tabs"></div>
+      <div class="card mcp-config">
+        <div class="mcp-config-h"><h2 id="mcp-config-title"></h2><button type="button" class="link" id="mcp-copy"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Copy</span></button></div>
+        <p id="mcp-config-how" class="muted small"></p>
+        <pre id="mcp-config-code"></pre>
+        <p id="mcp-config-key" class="muted small"></p>
+      </div>
+      <div class="card">
+        <h2>Your MCP keys</h2>
+        <div class="table-wrap"><table><thead><tr><th>Name</th><th>App</th><th>Data</th><th>Access</th><th>Key</th><th>Made</th><th></th></tr></thead><tbody id="mcp-keys-body"></tbody></table></div>
+        <p class="muted small">Every call an assistant makes shows in <b>API logs</b> with its key. Full guide: <a href="/docs/mcp" target="_top">AI assistants (MCP)</a>.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="app" class="layout" hidden>
+  <nav id="nav" aria-label="Sections">
+    <button data-tab="mykeys" id="nav-mykeys" hidden>&larr; Back to my apps</button>
+    <button data-tab="start" class="active">Get started</button>
+    <button data-tab="webhook">1. Webhook</button>
+    <button data-tab="plans">2. Plans</button>
+    <button data-tab="sale">3. Test a sale</button>
+    <button data-tab="customers">4. Customers</button>
+  </nav>
+  <main>
+    <p id="note" class="note" role="status"></p>
+    <p id="error" class="error" role="alert"></p>
+
+    <section id="tab-start">
+      <h1>Get started <small id="product-name"></small></h1>
+      <p class="lead">Do the steps in order. Each tick turns green by itself when that step works.</p>
+      <ol id="steps" class="steps"></ol>
+      <div class="card"><h2>Your key</h2><dl id="key-info" class="facts"></dl></div>
+    </section>
+
+    <section id="tab-webhook" hidden>
+      <h1>Webhook <small>how Tana tells your system what happened</small></h1>
+      <div class="card">
+        <h2>Your webhook URL</h2>
+        <p class="muted">An HTTPS address on your backend that accepts <code>POST</code> requests. Guide: <a href="/docs/#webhook" target="_blank" rel="noopener">2. Register your webhook</a>.</p>
+        <form id="webhook-form" class="row">
+          <input name="url" type="url" required placeholder="https://your-product.insa.gov.et/billing/webhooks">
+          <button class="primary" type="submit">Save</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Signing secret</h2>
+        <p class="muted">Every webhook carries <code>X-Signature: sha256=…</code>. Check it with this secret before you trust the request.
+          Code examples: <a href="/docs/#verify" target="_blank" rel="noopener">3. Verify every webhook</a>.</p>
+        <div class="row"><code id="secret" class="secret">••••••••••••••••</code>
+          <button id="secret-show" type="button">Show</button><button id="secret-copy" type="button">Copy</button></div>
+      </div>
+      <div class="card">
+        <h2>Send a test webhook</h2>
+        <p class="muted">Sends a <code>webhook.test</code> event to your URL now. Your endpoint must answer with HTTP 2xx.</p>
+        <button id="test-webhook" class="primary" type="button">Send test webhook</button>
+        <p id="test-result"></p>
+      </div>
+      <div class="card table-wrap">
+        <div class="row pad"><h2>Webhook log</h2><span class="muted small">every event sent to your URL; waiting ones are retried by themselves</span>
+          <span class="spacer"></span><button id="deliveries-refresh" type="button">Refresh</button></div>
+        <table><thead><tr><th>Time</th><th>Event</th><th>Status</th><th>Tries</th><th>Last answer</th><th></th></tr></thead><tbody id="deliveries-body"></tbody></table>
+      </div>
+    </section>
+
+    <section id="tab-plans" hidden>
+      <h1>Plans <small>what your product sells</small></h1>
+      <h2 class="sub">How buyers see your plans</h2>
+      <div id="plans-preview" class="price-grid"></div>
+      <p class="muted">Guide: <a href="/docs/#plans" target="_blank" rel="noopener">4. Add your plans</a>. A price change applies at once,
+        to new buyers only. A plan cannot be deleted, only retired.</p>
+      <div class="card table-wrap">
+        <table><thead><tr><th>Plan id</th><th>Type</th><th>Name</th><th>Price</th><th>Features</th><th></th></tr></thead><tbody id="plans-body"></tbody></table>
+      </div>
+      <div id="features-edit"></div>
+
+      <form id="plan-form" class="card">
+        <h2>Add a plan</h2>
+        <p class="muted small">1. Choose how this plan is charged.</p>
+        <div class="types" id="plan-types">
+          <label class="type"><input type="radio" name="type" value="flat" checked>
+            <b>Fixed price</b><span>One price every month or year.</span><em>Individual: 100 ETB / month</em></label>
+          <label class="type"><input type="radio" name="type" value="per_user">
+            <b>Per user</b><span>Price × number of users, with a minimum.</span><em>Business: 150 ETB per user, at least 50</em></label>
+          <label class="type"><input type="radio" name="type" value="addon">
+            <b>Add-on</b><span>An extra bought on top of a plan.</span><em>Extra videobridge: 5,000 ETB / month</em></label>
+          <label class="type"><input type="radio" name="type" value="usage">
+            <b>Pay per use</b><span>Pay for what was used, billed at the month's end.</span><em>Recording: 5 ETB per GB</em></label>
+        </div>
+        <p class="muted small">2. Fill in the details.</p>
+        <div class="grid">
+          <label>Plan id <input name="plan" required pattern="[a-z0-9][a-z0-9-]{1,62}" placeholder="debo-business-monthly">
+            <span class="hint">Your code uses this. Lowercase, digits and dashes. Cannot change later.</span></label>
+          <label>Name shown to customers <input name="product" required placeholder="Business Starter"></label>
+          <label>Billed <select name="billingPeriod"><option value="MONTHLY">Monthly</option><option value="QUARTERLY">Every 3 months</option><option value="ANNUAL">Yearly</option></select></label>
+          <label data-for="flat"><span>Price (ETB, incl. VAT)</span> <input name="price" type="number" min="0" step="0.01" placeholder="100"></label>
+          <label data-for="per_user"><span>Price per user (ETB)</span> <input name="userPrice" type="number" min="0.01" step="0.01" placeholder="150"></label>
+          <label data-for="per_user">Minimum users <input name="minUsers" type="number" min="1" step="1" value="1" placeholder="50">
+            <span class="hint">The customer pays for at least this many.</span></label>
+          <label data-for="addon"><span>Price of one add-on (ETB)</span> <input name="addonPrice" type="number" min="0.01" step="0.01" placeholder="5000"></label>
+          <label data-for="usage">What is counted <input name="unit" pattern="[a-z][a-z0-9_-]{0,29}" placeholder="gb">
+            <span class="hint">One lowercase word: scans, sms, gb, minutes…</span></label>
+          <label data-for="usage">Price per unit (ETB) <input name="unitPrice" type="number" min="0.01" step="0.01" placeholder="5"></label>
+          <label data-for="usage">Fixed fee as well (ETB, optional) <input name="usageFee" type="number" min="0" step="0.01" value="0"></label>
+          <label data-for="flat per_user usage">Free trial (days) <input name="trialDays" type="number" min="0" max="365" value="0"></label>
+          <label class="wide">Description (optional) <input name="description" maxlength="300" placeholder="For teams of 50 or more"></label>
+        </div>
+        <p class="muted small">3. Features: what this plan unlocks in your product (optional). Your backend receives them in webhooks and in
+          <code>GET /v1/customers/{id}/entitlements</code>, so you do not have to hard-code each plan.</p>
+        <div id="plan-features"></div>
+        <p id="plan-preview" class="preview"></p>
+        <button class="primary" type="submit">Add plan</button>
+      </form>
+    </section>
+
+    <section id="tab-sale" hidden>
+      <h1>Test a sale <small>do what your backend will do when a user picks a plan</small></h1>
+      <p class="muted">Guide: <a href="/docs/#sell" target="_blank" rel="noopener">5. Sell a plan</a>. This makes the same calls your backend makes:
+        create the customer, start the subscription, then pay its invoice.</p>
+      <form id="sale-form" class="card grid">
+        <label>Your user id (externalKey) <input name="externalKey" required maxlength="100" placeholder="user-1234"></label>
+        <label>Name <input name="name" required maxlength="200" placeholder="Abebe Kebede"></label>
+        <label>Email <input name="email" type="email" required placeholder="abebe@example.et"></label>
+        <label>TIN (optional) <input name="tin" pattern="[0-9]{6,15}"></label>
+        <label>Plan <select name="plan" id="sale-plan"></select></label>
+        <label id="sale-qty-box" hidden>Number of users <input name="quantity" id="sale-qty" type="number" min="1" step="1"></label>
+        <div id="sale-addons" class="wide"></div>
+        <p id="sale-total" class="wide preview"></p>
+        <button class="primary" type="submit">Create customer and subscription</button>
+      </form>
+      <div id="sale-result"></div>
+    </section>
+
+    <section id="tab-customers" hidden>
+      <h1>Customers <small>the ones your system created</small></h1>
+      <p class="muted">Guide: <a href="/docs/#access" target="_blank" rel="noopener">7. Check access at any time</a>. "Check access" calls
+        <code>GET /v1/customers/{id}/entitlements</code>, the same call your backend can make.</p>
+      <div class="card table-wrap">
+        <table><thead><tr><th>Name</th><th>Your user id</th><th>Customer id</th><th>Last event</th><th></th></tr></thead><tbody id="customers-body"></tbody></table>
+      </div>
+      <div id="access-result"></div>
+    </section>
+
+
+  </main>
+</div>
+<script src="/dev/dev.js"></script>
+
+<script>
+  // Page titles end with an orange full stop, as in the design ("Plans & pricing."): after the title's own words.
+  (function () {
+    function dot(h) { if (h.querySelector(".t-dot")) return; for (const n of h.childNodes) { if (n.nodeType === 3 && n.textContent.trim()) { const tail = n.textContent.match(/\s*$/)[0]; n.textContent = n.textContent.replace(/\s+$/, "");
+          const s = document.createElement("span"); s.className = "t-dot"; s.textContent = "."; n.after(s); if (tail) s.after(document.createTextNode(" ")); return; } } }
+    function all() { document.querySelectorAll("body > section > h1, main > section > h1, main > h1, main.page > section > h2:first-child").forEach(dot); }
+    all(); new MutationObserver(all).observe(document.body, { childList: true, subtree: true });
+  })();
+</script>
+</body>
+</html>
